@@ -1,0 +1,32 @@
+[project]
+name = "permissioned-agent-template"
+version = "0.0.0"
+description = "A small project to start from when building a tool-calling agent that acts for a user."
+requires-python = ">=3.12"
+readme = "README.md"
+license = "MIT"
+dependencies = []
+
+[dependency-groups]
+dev = ["lefthook", "pytest", "pytest-cov", "pytest-socket", "ruff", "ty"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/permissioned_agent", "src/expense_example"]
+
+[tool.ruff]
+line-length = 90
+
+[tool.ruff.lint]
+extend-select = ["C901"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+# `--disable-socket` turns network access off, so no test can call a model server.
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--disable-socket --cov=permissioned_agent --cov=expense_example --cov-report=term-missing --cov-fail-under=80"

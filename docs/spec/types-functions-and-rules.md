@@ -32,11 +32,13 @@ class Actor(Protocol):
     id: str
     role: str
 
+
 @dataclass(frozen=True)
 class ToolCall:
     id: str
     name: str
     arguments_json: str
+
 
 class RefusalReason(StrEnum):
     TOOL_NOT_ALLOWED = "tool_not_allowed"
@@ -45,16 +47,20 @@ class RefusalReason(StrEnum):
     ACTION_NOT_ALLOWED = "action_not_allowed"
     WRONG_STATE = "wrong_state"
 
+
 @dataclass(frozen=True)
 class Allowed:
     result: JsonValue
+
 
 @dataclass(frozen=True)
 class Refused:
     reason: RefusalReason
     message: str
 
+
 ToolOutcome = Allowed | Refused
+
 
 @dataclass(frozen=True)
 class Tool[ActorT: Actor, ArgumentsT: BaseModel]:
@@ -62,6 +68,7 @@ class Tool[ActorT: Actor, ArgumentsT: BaseModel]:
     description: str
     arguments_type: type[ArgumentsT]
     run: Callable[[ActorT, ArgumentsT], ToolOutcome]
+
 
 @dataclass(frozen=True)
 class AgentDefinition[ActorT: Actor]:
@@ -155,8 +162,17 @@ def run_agent(
 ## The example
 
 ```python
-class Role(StrEnum): EMPLOYEE, MANAGER, FINANCE
-class Status(StrEnum): SUBMITTED, APPROVED, REIMBURSED
+class Role(StrEnum):
+    EMPLOYEE = "employee"
+    MANAGER = "manager"
+    FINANCE = "finance"
+
+
+class Status(StrEnum):
+    SUBMITTED = "submitted"
+    APPROVED = "approved"
+    REIMBURSED = "reimbursed"
+
 
 @dataclass(frozen=True)
 class User:
@@ -165,12 +181,14 @@ class User:
     role: Role
     direct_report_ids: frozenset[str]
 
+
 @dataclass(frozen=True)
 class NewExpense:
     owner_id: str
     amount_cents: int
     memo: str
     has_receipt: bool
+
 
 @dataclass(frozen=True)
 class Expense:
