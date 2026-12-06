@@ -47,15 +47,16 @@ built choice that someone starting from the template is likely to replace.
 - In `permissioned_agent`: the types and the check, which refuses a tool call outside
   the user's role or with arguments that do not fit.
 - In `expense_example`: the records, the seed data, the SQLite store, the permission
-  rules in `policy.py`, the four tools and the agent's definition.
-
+  rules in `policy.py`, the four tools, the agent's definition and the command line.
 - In `permissioned_agent`: `run_agent`, which runs one message for one user, and the
   model client for an OpenAI-compatible server.
 
-A run can be started from code, as the tests do with a scripted model. The command
-line is not built yet, and no run against a real model has been made. Update this section in the change that builds a part.
+The tests run every command with a scripted model. No run against a real model has
+been made. Update this section in the change that builds a part.
 
 ## How it works
+
+![The command line, the run, the check, the model server and the example](images/architecture.svg)
 
 The project has two packages. `permissioned_agent` is the general part: it runs one
 message for one user, shows the model that user's tools, and checks each tool call
@@ -97,8 +98,9 @@ types "approve expense 3", and expense 3 is Sam's.
 
 A run makes at most two model requests and runs at most one tool call. When the first
 reply holds no tool call, its text is the answer. When it holds more than one, none is
-run, and the answer is a fixed sentence that says so. Each typed message is a new run with no memory of earlier messages. Only the store
-carries over from one run to the next.
+run, and the answer is a fixed sentence that says so. Each typed message is a new run
+with no memory of earlier messages. Only the store carries over from one run to the
+next.
 
 ### The permission rules
 
@@ -149,8 +151,8 @@ the seed data and resets it.
 | Command | What it does |
 |---|---|
 | `permissioned-agent reset-store` | Creates the store with the seed data, or resets it |
-| `permissioned-agent chat --user ID` | Prints the user's role and tools, then takes messages. After each message it prints each tool call marked allowed or refused with the reason, the model's answer, and the expenses the user can list |
-| `permissioned-agent call-tool --user ID TOOL [JSON]` | Sends one tool call straight to the check, with no model. It shows the `tool_not_allowed` refusal, which `chat` cannot, because the model is never shown such a tool. It needs no key |
+| `permissioned-agent chat --user ID` | Prints the user's role and tools, then takes messages until an empty line. After each message it prints each tool call marked allowed or refused with the reason, the model's answer, and the expenses the user can list |
+| `permissioned-agent call-tool --user ID TOOL [JSON]` | Sends one tool call straight to the check, with no model. It shows any refusal on demand, such as `tool_not_allowed`, which `chat` shows only when the model returns a tool it was not shown. It needs no key |
 | `permissioned-agent show-store` | Prints every user and every expense, for the person running the example |
 
 ### The seed data

@@ -1,5 +1,6 @@
 """The check, on a made-up definition of two roles with no example behind it."""
 
+import datetime
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -175,18 +176,39 @@ def count_definition() -> AgentDefinition[Person]:
     )
 
 
-@pytest.mark.parametrize("arguments_json", ['{"count": 3}', '{"count": 3.0}'])
+@pytest.mark.parametrize(
+    ("value", "number"),
+    [
+        ("3", 3),
+        ("3.0", 3),
+        ("-9223372036854775808.0", -(2**63)),
+        ("1e999", 10**999),
+    ],
+)
 def test_a_whole_number_is_accepted_for_a_whole_number_argument_as_its_schema_says(
-    arguments_json: str,
+    value: str, number: int
 ) -> None:
     outcome = check_and_run_tool_call(
-        count_definition(), READER, ToolCall("call_1", "count", arguments_json)
+        count_definition(), READER, ToolCall("call_1", "count", f'{{"count": {value}}}')
     )
 
-    assert outcome == Allowed(3)
+    assert outcome == Allowed(number)
 
 
-@pytest.mark.parametrize("value", ["3.5", "true", '"3"'])
+@pytest.mark.parametrize("value", ["1" * 4301, "1e4300", "1.5e999999999"])
+def test_a_number_longer_than_python_reads_from_json_is_refused_and_raises_nothing(
+    value: str,
+) -> None:
+    outcome = check_and_run_tool_call(
+        count_definition(), READER, ToolCall("call_1", "count", f'{{"count": {value}}}')
+    )
+
+    assert outcome == Refused(
+        RefusalReason.INVALID_ARGUMENTS, "arguments: a number is too long"
+    )
+
+
+@pytest.mark.parametrize("value", ["3.5", "true", '"3"', "3.0000000000000001"])
 def test_a_value_that_is_not_a_whole_number_is_refused_for_a_whole_number_argument(
     value: str,
 ) -> None:
@@ -196,6 +218,27 @@ def test_a_value_that_is_not_a_whole_number_is_refused_for_a_whole_number_argume
 
     assert isinstance(outcome, Refused)
     assert outcome.reason is RefusalReason.INVALID_ARGUMENTS
+
+
+class DayArguments(BaseModel):
+    day: datetime.date
+
+
+def test_a_value_the_schema_shows_as_a_string_such_as_a_date_is_accepted() -> None:
+    def plan(actor: Person, arguments: DayArguments) -> ToolOutcome:
+        return Allowed(arguments.day.isoformat())
+
+    definition = AgentDefinition[Person](
+        tools={"plan": Tool("plan", "Plan.", DayArguments, plan)},
+        tool_names_for_role=lambda role: frozenset({"plan"}),
+        instructions_for=lambda actor: "",
+    )
+
+    outcome = check_and_run_tool_call(
+        definition, READER, ToolCall("call_1", "plan", '{"day": "2026-12-05"}')
+    )
+
+    assert outcome == Allowed("2026-12-05")
 
 
 def test_empty_arguments_text_is_read_as_no_arguments() -> None:

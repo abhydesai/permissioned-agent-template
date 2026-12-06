@@ -103,8 +103,12 @@ def tool_result_text(outcome: ToolOutcome) -> str
   a tool that takes none.
 - The check refuses an extra field for every tool, whatever the tool's argument type
   allows, and validates strictly: a value of another type, such as `true` or `"12"`
-  for a number, is refused and not converted. A JSON number with a fraction part of
-  zero, such as `1.0`, is a whole number, as the schema the model is shown counts it.
+  for a number, is refused and not converted. The arguments are validated as JSON, so
+  a value the schema shows as a string, such as a date, is accepted. A JSON number
+  written with a fraction part of zero, such as `1.0`, is a whole number, as the schema
+  the model is shown counts it. A number of more than 4,300 digits, the most Python
+  reads as a JSON integer, is refused with `invalid_arguments`. A bound on a number's
+  size is the argument type's.
 - `tool_result_text` gives `{"outcome": "allowed", "result": ...}` or
   `{"outcome": "refused", "reason": ..., "message": ...}`.
 - An error that is not a refusal, such as the store failing, is raised and ends the
@@ -143,8 +147,13 @@ class OpenAIModelClient:
 ```
 
 - `OpenAIModelClient` calls the Chat Completions API. The first request turns parallel
-  tool calls off. Neither request sends tool fields when the role has no tools. The second sends the tool's result against the call's id with the
-  tool choice set to none.
+  tool calls off. Neither request sends tool fields when the role has no tools. The
+  second sends the tool's result against the call's id with the tool choice set to
+  none.
+- Every tool call in a reply is returned, a custom call too, so the run counts them
+  all. A custom call's name takes the prefix `custom:`, which no function name can
+  hold, so the check refuses it with `tool_not_allowed` whatever its name. The second
+  request sends it back as a custom call. When a reply has no text and holds the model's refusal, the refusal is the text.
 - The model's name is read from the environment variable `AGENT_MODEL` by the command
   line. There is no default. The SDK reads `OPENAI_API_KEY` and `OPENAI_BASE_URL`
   itself.
@@ -265,6 +274,9 @@ def build_agent_definition(store: ExpenseStore) -> AgentDefinition[User]
 
 - Every argument type forbids extra fields, so the schema the model is shown says so.
   The check refuses them as well.
+- An amount is at most 2**63 - 1, the largest integer SQLite holds, and an id is from 1
+  to that number, so a larger number is refused with `invalid_arguments` and does not
+  reach the store.
 - `list_expenses` reads every expense and keeps those `can_list` allows.
 - `approve_expense` and `reimburse_expense` take these steps in order: load the
   expense; refuse with `record_not_available` when it is missing or `can_list` is

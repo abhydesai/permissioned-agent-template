@@ -1,6 +1,7 @@
 """The check: which tools an actor is offered, and whether one tool call may run."""
 
 import json
+from decimal import Decimal
 from typing import Any
 
 from pydantic import ValidationError
@@ -15,6 +16,9 @@ from permissioned_agent.tool_types import (
     ToolCall,
     ToolOutcome,
 )
+
+# Python reads a JSON integer of at most this many digits, and raises on a longer one.
+_MOST_INTEGER_DIGITS = 4300
 
 
 def tools_offered_to[ActorT: Actor](
@@ -44,12 +48,17 @@ def check_and_run_tool_call[ActorT: Actor](
         parsed = json.loads(call.arguments_json or "{}", parse_float=_whole_as_int)
     except json.JSONDecodeError as error:
         return Refused(RefusalReason.INVALID_ARGUMENTS, f"arguments: {error.msg}")
+    except ValueError:
+        # Raised for an integer longer than Python reads from JSON.
+        return Refused(RefusalReason.INVALID_ARGUMENTS, "arguments: a number is too long")
     try:
         # An extra field is refused here for every tool, whatever its argument type
         # allows, so a field such as a user's id cannot ride along unread. Strict, so
         # that a value of another type, such as true for a number, is not converted.
-        arguments = tool.arguments_type.model_validate(
-            parsed, strict=True, extra="forbid"
+        # Validated as JSON, so that a value the schema shows as a string, such as a
+        # date, is read as JSON gives it.
+        arguments = tool.arguments_type.model_validate_json(
+            json.dumps(parsed), strict=True, extra="forbid"
         )
     except ValidationError as error:
         return Refused(RefusalReason.INVALID_ARGUMENTS, _describe(error))
@@ -59,8 +68,16 @@ def check_and_run_tool_call[ActorT: Actor](
 def _whole_as_int(text: str) -> int | float:
     """A JSON number with a fraction part of zero, such as 1.0, as an integer, because
     the schema the model is shown counts it as one."""
-    number = float(text)
-    return int(number) if number.is_integer() else number
+    # Decided on the number as written, because a float would round
+    # 12.0000000000000001 to 12. The digits are bounded as for a JSON integer, so that
+    # 1.0 and 1 give the same outcome, and a short text such as 1e999999999 does not
+    # become an integer of a billion digits. Its size is the argument type's to bound.
+    number = Decimal(text)
+    if number.adjusted() >= _MOST_INTEGER_DIGITS:
+        raise ValueError("a number is too long")
+    if number == number.to_integral_value():
+        return int(number)
+    return float(text)
 
 
 def _describe(error: ValidationError) -> str:

@@ -8,10 +8,23 @@ license = "MIT"
 dependencies = [
     "openai>=3.65.0",
     "pydantic>=2.14.4",
+    "rich>=15.0.0",
+    "typer>=0.29.3",
 ]
 
+[project.scripts]
+permissioned-agent = "expense_example.command_line:app"
+
 [dependency-groups]
-dev = ["lefthook", "pytest", "pytest-cov", "pytest-socket", "ruff", "ty"]
+dev = [
+    "httpx2>=2.18.0",
+    "lefthook",
+    "pytest",
+    "pytest-cov",
+    "pytest-socket",
+    "ruff",
+    "ty",
+]
 
 [build-system]
 requires = ["hatchling"]

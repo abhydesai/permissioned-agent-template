@@ -5,11 +5,16 @@ from collections.abc import Sequence
 import openai
 from openai.types.chat import (
     ChatCompletionFunctionToolParam,
+    ChatCompletionMessage,
     ChatCompletionMessageParam,
+    ChatCompletionMessageToolCallUnionParam,
 )
 
 from permissioned_agent.model_client import ModelReply, ToolDescription
 from permissioned_agent.tool_types import ToolCall
+
+# A function's name holds only letters, digits, "_" and "-", so no tool has this prefix.
+CUSTOM_CALL_PREFIX = "custom:"
 
 
 class OpenAIModelClient:
@@ -31,16 +36,25 @@ class OpenAIModelClient:
             parallel_tool_calls=False if tools else openai.omit,
         )
         reply = response.choices[0].message
+        # Every call is kept, a custom call too, so that the run counts them all and
+        # runs none when there are several. A custom call's name takes a prefix that no
+        # function name can hold, so the check finds no tool and refuses it, even when
+        # it is named as a function tool.
         calls = tuple(
             ToolCall(
                 id=call.id,
                 name=call.function.name,
                 arguments_json=call.function.arguments,
             )
-            for call in reply.tool_calls or ()
             if call.type == "function"
+            else ToolCall(
+                id=call.id,
+                name=CUSTOM_CALL_PREFIX + call.custom.name,
+                arguments_json=call.custom.input,
+            )
+            for call in reply.tool_calls or ()
         )
-        return ModelReply(text=reply.content or "", tool_calls=calls)
+        return ModelReply(text=_reply_text(reply), tool_calls=calls)
 
     def answer_after_tool(
         self,
@@ -53,16 +67,7 @@ class OpenAIModelClient:
         """Send the tool's result against the call's id and ask for text only."""
         messages: list[ChatCompletionMessageParam] = [
             *_opening_messages(instructions, message),
-            {
-                "role": "assistant",
-                "tool_calls": [
-                    {
-                        "id": call.id,
-                        "type": "function",
-                        "function": {"name": call.name, "arguments": call.arguments_json},
-                    }
-                ],
-            },
+            {"role": "assistant", "tool_calls": [_call_as_sent(call)]},
             {"role": "tool", "tool_call_id": call.id, "content": result_text},
         ]
         response = self._client.chat.completions.create(
@@ -74,7 +79,30 @@ class OpenAIModelClient:
             tools=_tool_params(tools) if tools else openai.omit,
             tool_choice="none" if tools else openai.omit,
         )
-        return response.choices[0].message.content or ""
+        return _reply_text(response.choices[0].message)
+
+
+def _call_as_sent(call: ToolCall) -> ChatCompletionMessageToolCallUnionParam:
+    """The call in the form the model returned it: a custom call stays a custom call."""
+    if call.name.startswith(CUSTOM_CALL_PREFIX):
+        return {
+            "id": call.id,
+            "type": "custom",
+            "custom": {
+                "name": call.name.removeprefix(CUSTOM_CALL_PREFIX),
+                "input": call.arguments_json,
+            },
+        }
+    return {
+        "id": call.id,
+        "type": "function",
+        "function": {"name": call.name, "arguments": call.arguments_json},
+    }
+
+
+def _reply_text(reply: ChatCompletionMessage) -> str:
+    # A model that declines puts its explanation in `refusal` and leaves `content` empty.
+    return reply.content or reply.refusal or ""
 
 
 def _opening_messages(
