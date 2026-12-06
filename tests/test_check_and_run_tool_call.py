@@ -1,0 +1,201 @@
+"""The check, on a made-up definition of two roles with no example behind it."""
+
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import pytest
+from pydantic import BaseModel, ConfigDict
+
+from permissioned_agent.agent_definition import AgentDefinition
+from permissioned_agent.check_and_run_tool_call import (
+    check_and_run_tool_call,
+    tool_result_text,
+    tools_offered_to,
+)
+from permissioned_agent.tool_types import (
+    Allowed,
+    RefusalReason,
+    Refused,
+    Tool,
+    ToolCall,
+    ToolOutcome,
+)
+
+
+@dataclass(frozen=True)
+class Person:
+    id: str
+    role: str
+
+
+class NoArguments(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class NoteArguments(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str
+
+
+@dataclass
+class Notebook:
+    """A made-up system with a tool for readers and writers and one for writers only."""
+
+    notes: list[str] = field(default_factory=list)
+
+    def read_notes(self, actor: Person, arguments: NoArguments) -> ToolOutcome:
+        return Allowed(list(self.notes))
+
+    def add_note(self, actor: Person, arguments: NoteArguments) -> ToolOutcome:
+        if not arguments.text:
+            return Refused(RefusalReason.WRONG_STATE, "An empty note is not kept.")
+        self.notes.append(f"{actor.id}: {arguments.text}")
+        return Allowed({"count": len(self.notes)})
+
+    def definition(self) -> AgentDefinition[Person]:
+        role_tools = {
+            "reader": frozenset({"read_notes"}),
+            "writer": frozenset({"read_notes", "add_note"}),
+        }
+        return AgentDefinition(
+            tools={
+                "read_notes": Tool("read_notes", "Read.", NoArguments, self.read_notes),
+                "add_note": Tool("add_note", "Add.", NoteArguments, self.add_note),
+            },
+            tool_names_for_role=lambda role: role_tools.get(role, frozenset()),
+            instructions_for=lambda actor: f"You act for {actor.id}.",
+        )
+
+
+READER = Person("rita", "reader")
+WRITER = Person("walt", "writer")
+
+
+def call(name: str, arguments: dict[str, object] | None = None) -> ToolCall:
+    return ToolCall(id="call_1", name=name, arguments_json=json.dumps(arguments or {}))
+
+
+def test_an_actor_is_offered_exactly_the_tools_of_their_role() -> None:
+    definition = Notebook().definition()
+
+    assert [tool.name for tool in tools_offered_to(definition, READER)] == ["read_notes"]
+    assert {tool.name for tool in tools_offered_to(definition, WRITER)} == {
+        "read_notes",
+        "add_note",
+    }
+    assert tools_offered_to(definition, Person("x", "unknown role")) == []
+
+
+def test_a_call_to_a_tool_of_the_role_runs_with_the_programs_actor() -> None:
+    notebook = Notebook()
+
+    outcome = check_and_run_tool_call(
+        notebook.definition(), WRITER, call("add_note", {"text": "hello"})
+    )
+
+    assert outcome == Allowed({"count": 1})
+    assert notebook.notes == ["walt: hello"]
+
+
+def test_a_call_to_a_tool_outside_the_role_is_refused_and_does_not_run() -> None:
+    notebook = Notebook()
+
+    outcome = check_and_run_tool_call(
+        notebook.definition(), READER, call("add_note", {"text": "hello"})
+    )
+
+    assert isinstance(outcome, Refused)
+    assert outcome.reason is RefusalReason.TOOL_NOT_ALLOWED
+    assert notebook.notes == []
+
+
+def test_a_name_no_tool_has_gives_the_same_outcome_as_a_tool_outside_the_role() -> None:
+    definition = Notebook().definition()
+
+    outside_the_role = check_and_run_tool_call(definition, READER, call("add_note"))
+    no_such_tool = check_and_run_tool_call(definition, READER, call("delete_notes"))
+
+    assert no_such_tool == outside_the_role
+
+
+@pytest.mark.parametrize(
+    "arguments_json",
+    [
+        '{"text": "hello", "user_id": "rita"}',
+        '{"text": 5}',
+        "{}",
+        "not json",
+    ],
+)
+def test_arguments_that_do_not_fit_the_tools_type_are_refused_and_the_tool_does_not_run(
+    arguments_json: str,
+) -> None:
+    notebook = Notebook()
+
+    outcome = check_and_run_tool_call(
+        notebook.definition(), WRITER, ToolCall("call_1", "add_note", arguments_json)
+    )
+
+    assert isinstance(outcome, Refused)
+    assert outcome.reason is RefusalReason.INVALID_ARGUMENTS
+    assert notebook.notes == []
+
+
+def test_empty_arguments_text_is_read_as_no_arguments() -> None:
+    notebook = Notebook(notes=["a note"])
+
+    outcome = check_and_run_tool_call(
+        notebook.definition(), READER, ToolCall("call_1", "read_notes", "")
+    )
+
+    assert outcome == Allowed(["a note"])
+
+
+def test_a_refusal_from_the_tool_is_returned_and_raises_nothing() -> None:
+    outcome = check_and_run_tool_call(
+        Notebook().definition(), WRITER, call("add_note", {"text": ""})
+    )
+
+    assert outcome == Refused(RefusalReason.WRONG_STATE, "An empty note is not kept.")
+
+
+def test_an_error_that_is_not_a_refusal_is_raised() -> None:
+    def fail(actor: Person, arguments: NoArguments) -> ToolOutcome:
+        raise OSError("the store failed")
+
+    definition = AgentDefinition[Person](
+        tools={"read_notes": Tool("read_notes", "Read.", NoArguments, fail)},
+        tool_names_for_role=lambda role: frozenset({"read_notes"}),
+        instructions_for=lambda actor: "",
+    )
+
+    with pytest.raises(OSError, match="the store failed"):
+        check_and_run_tool_call(definition, READER, call("read_notes"))
+
+
+def test_the_model_receives_a_refusal_in_the_same_shape_as_a_success() -> None:
+    allowed = json.loads(tool_result_text(Allowed({"count": 1})))
+    refused = json.loads(
+        tool_result_text(Refused(RefusalReason.TOOL_NOT_ALLOWED, "Not available."))
+    )
+
+    assert allowed == {"outcome": "allowed", "result": {"count": 1}}
+    assert refused == {
+        "outcome": "refused",
+        "reason": "tool_not_allowed",
+        "message": "Not available.",
+    }
+
+
+def test_the_general_part_holds_no_name_from_the_expense_example() -> None:
+    package = Path(__file__).parent.parent / "src" / "permissioned_agent"
+    names_of_the_example = ("expens", "reimburs", "manager", "finance")
+
+    files_with_a_name = [
+        path.name
+        for path in package.glob("*.py")
+        if any(name in path.read_text().lower() for name in names_of_the_example)
+    ]
+
+    assert files_with_a_name == []

@@ -15,9 +15,9 @@ leaves out and where each would attach.
 
 ## Status
 
-The checks and the CI workflow are set up, and no part of the project is built yet.
-`docs/SPEC.md` describes what will be built, and `docs/work/build-the-template.md`
-holds the build steps. This README gains the commands and the setup when they exist.
+The check on a tool call and the example's store are built. The permission rules, the
+tools, the run and the command line are not built yet. `docs/SPEC.md` describes the
+whole project, and `docs/work/build-the-template.md` holds the build steps. This README gains the commands and the setup when they exist.
 
 ## Change the template
 
@@ -71,7 +71,8 @@ an agent loop, is listed with where each would attach in the
 | `docs/DECISIONS.md` | What was chosen and what was turned down |
 | `docs/TECH_STACK.md` | The main technology choices |
 | `docs/work/build-the-template.md` | The build steps |
-| `src/permissioned_agent/`, `src/expense_example/` | The two packages, which hold nothing yet |
+| `src/permissioned_agent/` | The general part: the types and the check on a tool call |
+| `src/expense_example/` | The example: the records, the seed data and the store |
 | `tests/` | The tests |
 | `package.json`, `pyproject.toml`, `lefthook.yml`, `.gitleaks.toml` | The checks and the pre-commit hook |
 | `.github/workflows/ci.yaml` | The `check` job, which runs `npm run check` on every push |

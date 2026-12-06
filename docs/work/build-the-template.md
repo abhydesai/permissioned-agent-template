@@ -26,10 +26,10 @@ Stage 1
 
 Stage 2
 
-- [ ] 2. `tool_types.py`, `agent_definition.py` and `check_and_run_tool_call.py`.
+- [x] 2. `tool_types.py`, `agent_definition.py` and `check_and_run_tool_call.py`.
       Proof: rules 2 and 12 for the outcome's shape, with a made-up definition of two
       roles written in the test, and rule 20.
-- [ ] 3. `records.py`, `expense_store.py` and `seed_data.py`. Proof: rules 17 for the
+- [x] 3. `records.py`, `expense_store.py` and `seed_data.py`. Proof: rules 17 for the
       store and 18.
 
 Stage 3
@@ -66,4 +66,5 @@ Stage 5
 
 ## Notes for the next session
 
-Step 1 is done: the checks, the hooks and the CI workflow. Start at step 2.
+Steps 1 to 3 are done: the checks, the general part's check, and the example's
+records and store. Start at step 4.

@@ -29,8 +29,11 @@ The actor is the user the agent acts for. The general part knows only its id and
 
 ```python
 class Actor(Protocol):
-    id: str
-    role: str
+    @property
+    def id(self) -> str: ...
+
+    @property
+    def role(self) -> str: ...
 
 
 @dataclass(frozen=True)
@@ -91,8 +94,13 @@ def check_and_run_tool_call(
 def tool_result_text(outcome: ToolOutcome) -> str
 ```
 
+- `Actor` has read-only properties, so that a frozen dataclass whose role is an enum of
+  strings, such as the example's `User`, is an `Actor`.
 - `check_and_run_tool_call` reads `tool_names_for_role` itself. It does not take the
   list that `tools_offered_to` returned.
+- The `tool_not_allowed` refusal has one message, which does not name the tool.
+- Empty arguments text is read as no arguments, because some model servers send it for
+  a tool that takes none.
 - `tool_result_text` gives `{"outcome": "allowed", "result": ...}` or
   `{"outcome": "refused", "reason": ..., "message": ...}`.
 - An error that is not a refusal, such as the store failing, is raised and ends the
