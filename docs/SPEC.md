@@ -43,8 +43,13 @@ built choice that someone starting from the template is likely to replace.
 
 ## What is built
 
-The checks, the pre-commit hook and the CI workflow. No part of the project itself is
-built yet. Update this section in the change that builds a part.
+- The checks, the pre-commit hook and the CI workflow.
+- In `permissioned_agent`: the types and the check, which refuses a tool call outside
+  the user's role or with arguments that do not fit.
+- In `expense_example`: the records, the seed data and the SQLite store.
+
+The policy, the tools, the run, the model client and the command line are not built
+yet. Update this section in the change that builds a part.
 
 ## How it works
 

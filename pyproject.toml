@@ -5,7 +5,9 @@ description = "A small project to start from when building a tool-calling agent 
 requires-python = ">=3.12"
 readme = "README.md"
 license = "MIT"
-dependencies = []
+dependencies = [
+    "pydantic>=2.14.4",
+]
 
 [dependency-groups]
 dev = ["lefthook", "pytest", "pytest-cov", "pytest-socket", "ruff", "ty"]
