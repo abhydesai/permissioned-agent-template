@@ -46,10 +46,11 @@ built choice that someone starting from the template is likely to replace.
 - The checks, the pre-commit hook and the CI workflow.
 - In `permissioned_agent`: the types and the check, which refuses a tool call outside
   the user's role or with arguments that do not fit.
-- In `expense_example`: the records, the seed data and the SQLite store.
+- In `expense_example`: the records, the seed data, the SQLite store, the permission
+  rules in `policy.py`, the four tools and the agent's definition.
 
-The policy, the tools, the run, the model client and the command line are not built
-yet. Update this section in the change that builds a part.
+A tool call can be sent to the check from code, as the tests do. The run, the model
+client and the command line are not built yet. Update this section in the change that builds a part.
 
 ## How it works
 

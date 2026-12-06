@@ -225,6 +225,8 @@ def can_reimburse(user: User, expense: Expense) -> bool
 - `tool_names_for_role` gives an empty set for a role it does not know.
 - Each rule checks the role too, so it holds when a tool is called without the check.
 - `can_approve` is false for the user's own expense.
+- `submit_expense` refuses with `action_not_allowed` when `can_submit` is false, which
+  happens only when the tool is called without the check.
 
 The store:
 
