@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel
 
 from permissioned_agent.agent_definition import AgentDefinition
 from permissioned_agent.check_and_run_tool_call import (
@@ -30,11 +30,11 @@ class Person:
 
 
 class NoArguments(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    pass
 
 
+# Neither type forbids extra fields itself. The check does.
 class NoteArguments(BaseModel):
-    model_config = ConfigDict(extra="forbid")
     text: str
 
 
@@ -104,6 +104,24 @@ def test_a_call_to_a_tool_outside_the_role_is_refused_and_does_not_run() -> None
     outcome = check_and_run_tool_call(
         notebook.definition(), READER, call("add_note", {"text": "hello"})
     )
+
+    assert isinstance(outcome, Refused)
+    assert outcome.reason is RefusalReason.TOOL_NOT_ALLOWED
+    assert notebook.notes == []
+
+
+def test_a_tool_removed_from_the_role_after_it_was_offered_is_refused() -> None:
+    notebook = Notebook()
+    role_tools = {"writer": frozenset({"add_note"})}
+    definition = AgentDefinition[Person](
+        tools=notebook.definition().tools,
+        tool_names_for_role=lambda role: role_tools[role],
+        instructions_for=lambda actor: "",
+    )
+    assert [tool.name for tool in tools_offered_to(definition, WRITER)] == ["add_note"]
+    role_tools["writer"] = frozenset()
+
+    outcome = check_and_run_tool_call(definition, WRITER, call("add_note", {"text": "x"}))
 
     assert isinstance(outcome, Refused)
     assert outcome.reason is RefusalReason.TOOL_NOT_ALLOWED
@@ -194,7 +212,7 @@ def test_the_general_part_holds_no_name_from_the_expense_example() -> None:
 
     files_with_a_name = [
         path.name
-        for path in package.glob("*.py")
+        for path in package.rglob("*.py")
         if any(name in path.read_text().lower() for name in names_of_the_example)
     ]
 

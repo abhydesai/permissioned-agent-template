@@ -41,7 +41,11 @@ def check_and_run_tool_call[ActorT: Actor](
         )
     try:
         # Some model servers send empty text for a tool that takes no arguments.
-        arguments = tool.arguments_type.model_validate_json(call.arguments_json or "{}")
+        # An extra field is refused here for every tool, whatever its argument type
+        # allows, so a field such as a user's id cannot ride along unread.
+        arguments = tool.arguments_type.model_validate_json(
+            call.arguments_json or "{}", extra="forbid"
+        )
     except ValidationError as error:
         return Refused(RefusalReason.INVALID_ARGUMENTS, _describe(error))
     return tool.run(actor, arguments)

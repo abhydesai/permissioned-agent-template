@@ -101,6 +101,8 @@ def tool_result_text(outcome: ToolOutcome) -> str
 - The `tool_not_allowed` refusal has one message, which does not name the tool.
 - Empty arguments text is read as no arguments, because some model servers send it for
   a tool that takes none.
+- The check refuses an extra field for every tool, whatever the tool's argument type
+  allows.
 - `tool_result_text` gives `{"outcome": "allowed", "result": ...}` or
   `{"outcome": "refused", "reason": ..., "message": ...}`.
 - An error that is not a refusal, such as the store failing, is raised and ends the
@@ -243,6 +245,7 @@ class ExpenseStore:
 - `change_status` is one update that names the expected status, and returns whether a
   row changed.
 - An amount is held in whole cents.
+- `reset_with_seed_data` replaces the tables and inserts the seed in one transaction.
 
 The tools:
 
@@ -256,7 +259,8 @@ def build_tools(store: ExpenseStore) -> dict[str, Tool[User, Any]]
 def build_agent_definition(store: ExpenseStore) -> AgentDefinition[User]
 ```
 
-- Every argument type forbids extra fields.
+- Every argument type forbids extra fields, so the schema the model is shown says so.
+  The check refuses them as well.
 - `list_expenses` reads every expense and keeps those `can_list` allows.
 - `approve_expense` and `reimburse_expense` take these steps in order: load the
   expense; refuse with `record_not_available` when it is missing or `can_list` is
