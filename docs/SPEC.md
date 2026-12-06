@@ -43,7 +43,8 @@ built choice that someone starting from the template is likely to replace.
 
 ## What is built
 
-Nothing is built yet. Update this section in the change that builds a part.
+The checks, the pre-commit hook and the CI workflow. No part of the project itself is
+built yet. Update this section in the change that builds a part.
 
 ## How it works
 
