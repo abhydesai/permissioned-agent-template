@@ -195,7 +195,9 @@ def test_a_whole_number_is_accepted_for_a_whole_number_argument_as_its_schema_sa
     assert outcome == Allowed(number)
 
 
-@pytest.mark.parametrize("value", ["1" * 4301, "1e4300", "1.5e999999999"])
+@pytest.mark.parametrize(
+    "value", ["1" * 4301, "1e4300", "1.5e999999999", "1e9999999999999999999"]
+)
 def test_a_number_longer_than_python_reads_from_json_is_refused_and_raises_nothing(
     value: str,
 ) -> None:
