@@ -76,14 +76,41 @@ def test_listing_returns_own_expenses_a_managers_reports_and_all_for_finance(
     assert [expense["id"] for expense in result_of(outcome)["expenses"]] == listed_ids
 
 
-def test_a_submitted_expense_belongs_to_the_actor(store: ExpenseStore) -> None:
+@pytest.mark.parametrize("user_id", ["sam", "dev"])
+def test_an_employee_and_a_manager_submit_an_expense_that_is_their_own(
+    store: ExpenseStore, user_id: str
+) -> None:
     outcome = call_tool(
-        store, "sam", "submit_expense", amount_cents=1200, memo="Lunch", has_receipt=True
+        store,
+        user_id,
+        "submit_expense",
+        amount_cents=1200,
+        memo="Lunch",
+        has_receipt=True,
     )
 
     stored = store.get_expense(result_of(outcome)["expense"]["id"])
     assert stored is not None
-    assert (stored.owner_id, stored.status) == ("sam", Status.SUBMITTED)
+    assert (stored.owner_id, stored.status) == (user_id, Status.SUBMITTED)
+
+
+@pytest.mark.parametrize("amount_cents", [0, -500, True, "1200", 12.5])
+def test_an_amount_that_is_not_a_whole_number_above_zero_is_refused(
+    store: ExpenseStore, amount_cents: object
+) -> None:
+    before = store.list_expenses()
+
+    outcome = call_tool(
+        store,
+        "sam",
+        "submit_expense",
+        amount_cents=amount_cents,
+        memo="Lunch",
+        has_receipt=True,
+    )
+
+    assert reason_of(outcome) is RefusalReason.INVALID_ARGUMENTS
+    assert store.list_expenses() == before
 
 
 @pytest.mark.parametrize("field", ["owner_id", "user_id"])
@@ -161,11 +188,7 @@ def test_an_expense_the_actor_cannot_list_is_refused_like_an_id_that_does_not_ex
     no_such_id = call_tool(store, "dev", "approve_expense", expense_id=NO_SUCH_EXPENSE)
 
     assert reason_of(outside_the_team) is RefusalReason.RECORD_NOT_AVAILABLE
-    assert isinstance(no_such_id, Refused) and isinstance(outside_the_team, Refused)
-    assert no_such_id.reason is outside_the_team.reason
-    assert (
-        no_such_id.message.replace(str(NO_SUCH_EXPENSE), "3") == outside_the_team.message
-    )
+    assert no_such_id == outside_the_team
     assert status_of(store, 3) is Status.SUBMITTED
 
 

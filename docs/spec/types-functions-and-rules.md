@@ -102,7 +102,8 @@ def tool_result_text(outcome: ToolOutcome) -> str
 - Empty arguments text is read as no arguments, because some model servers send it for
   a tool that takes none.
 - The check refuses an extra field for every tool, whatever the tool's argument type
-  allows.
+  allows, and validates strictly: a value of another type, such as `true` or `"12"`
+  for a number, is refused and not converted.
 - `tool_result_text` gives `{"outcome": "allowed", "result": ...}` or
   `{"outcome": "refused", "reason": ..., "message": ...}`.
 - An error that is not a refusal, such as the store failing, is raised and ends the
