@@ -53,8 +53,11 @@ built choice that someone starting from the template is likely to replace.
 
 The tests run every command with a scripted model. `chat` was run by hand against
 `openai/gpt-6-luna` through OpenRouter as each seed user, and the server accepted the
-second request with the tool choice set to none. Update this section in the change that
-builds a part.
+second request with the tool choice set to none. The allowed calls were Maria listing her
+expenses and submitting one, Dev approving expenses 1 and 2, and Fay reimbursing expense
+5. Dev's approvals of expenses 3, 4 and 5 and Fay's reimbursement of expense 6 were
+refused with the reasons the spec gives. Update this section in the change that builds a
+part.
 
 ## How it works
 
