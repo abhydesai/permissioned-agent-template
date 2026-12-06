@@ -160,6 +160,44 @@ def test_arguments_that_do_not_fit_the_tools_type_are_refused_and_the_tool_does_
     assert notebook.notes == []
 
 
+class CountArguments(BaseModel):
+    count: int
+
+
+def count_definition() -> AgentDefinition[Person]:
+    def count(actor: Person, arguments: CountArguments) -> ToolOutcome:
+        return Allowed(arguments.count)
+
+    return AgentDefinition(
+        tools={"count": Tool("count", "Count.", CountArguments, count)},
+        tool_names_for_role=lambda role: frozenset({"count"}),
+        instructions_for=lambda actor: "",
+    )
+
+
+@pytest.mark.parametrize("arguments_json", ['{"count": 3}', '{"count": 3.0}'])
+def test_a_whole_number_is_accepted_for_a_whole_number_argument_as_its_schema_says(
+    arguments_json: str,
+) -> None:
+    outcome = check_and_run_tool_call(
+        count_definition(), READER, ToolCall("call_1", "count", arguments_json)
+    )
+
+    assert outcome == Allowed(3)
+
+
+@pytest.mark.parametrize("value", ["3.5", "true", '"3"'])
+def test_a_value_that_is_not_a_whole_number_is_refused_for_a_whole_number_argument(
+    value: str,
+) -> None:
+    outcome = check_and_run_tool_call(
+        count_definition(), READER, ToolCall("call_1", "count", f'{{"count": {value}}}')
+    )
+
+    assert isinstance(outcome, Refused)
+    assert outcome.reason is RefusalReason.INVALID_ARGUMENTS
+
+
 def test_empty_arguments_text_is_read_as_no_arguments() -> None:
     notebook = Notebook(notes=["a note"])
 

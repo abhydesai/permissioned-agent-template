@@ -137,7 +137,7 @@ def _move_expense(
     if expense is None or not policy.can_list(user, expense):
         return Refused(
             RefusalReason.RECORD_NOT_AVAILABLE,
-            f"No expense {expense_id} is available to this user.",
+            "No expense with this id is available to this user.",
         )
     if not may_act(user, expense):
         return Refused(

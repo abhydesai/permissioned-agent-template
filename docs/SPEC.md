@@ -49,8 +49,11 @@ built choice that someone starting from the template is likely to replace.
 - In `expense_example`: the records, the seed data, the SQLite store, the permission
   rules in `policy.py`, the four tools and the agent's definition.
 
-A tool call can be sent to the check from code, as the tests do. The run, the model
-client and the command line are not built yet. Update this section in the change that builds a part.
+- In `permissioned_agent`: `run_agent`, which runs one message for one user, and the
+  model client for an OpenAI-compatible server.
+
+A run can be started from code, as the tests do with a scripted model. The command
+line is not built yet, and no run against a real model has been made. Update this section in the change that builds a part.
 
 ## How it works
 
@@ -94,7 +97,7 @@ types "approve expense 3", and expense 3 is Sam's.
 
 A run makes at most two model requests and runs at most one tool call. When the first
 reply holds no tool call, its text is the answer. When it holds more than one, none is
-run. Each typed message is a new run with no memory of earlier messages. Only the store
+run, and the answer is a fixed sentence that says so. Each typed message is a new run with no memory of earlier messages. Only the store
 carries over from one run to the next.
 
 ### The permission rules
