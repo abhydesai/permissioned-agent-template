@@ -28,6 +28,8 @@ from permissioned_agent.tool_types import Allowed, ToolCall, ToolOutcome
 STORE_PATH = Path("data/store.sqlite3")
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
+# Rich prints the tables. A tool call, its outcome and the model's answer are printed
+# with typer.echo, unwrapped and with no markup read in text from the model.
 console = Console()
 
 
@@ -63,8 +65,8 @@ def chat(
     while message := _read_message():
         result = run_agent(definition, model, actor, message)
         for record in result.tool_calls:
-            console.print(_describe_call(record.call, record.outcome), markup=False)
-        console.print(f"Agent: {result.answer}", markup=False)
+            typer.echo(_describe_call(record.call, record.outcome))
+        typer.echo(f"Agent: {result.answer}")
         visible = [e for e in store.list_expenses() if policy.can_list(actor, e)]
         console.print(_expenses_table(f"Expenses {actor.name} can list", visible))
 
@@ -80,8 +82,8 @@ def call_tool(
     actor = _load_user(store, user)
     call = ToolCall(id="call_1", name=tool, arguments_json=arguments)
     outcome = check_and_run_tool_call(build_agent_definition(store), actor, call)
-    console.print(_describe_call(call, outcome), markup=False)
-    console.print(tool_result_text(outcome), markup=False)
+    typer.echo(_describe_call(call, outcome))
+    typer.echo(tool_result_text(outcome))
 
 
 @app.command()

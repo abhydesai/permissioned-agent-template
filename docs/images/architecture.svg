@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 570" width="960" height="570"
+     role="img" aria-labelledby="title desc">
+  <title id="title">The command line, the run, the check, the model server and the example</title>
+  <desc id="desc">The command line loads the user from the store and starts a run. The
+    run shows the model server only the tools of the user's role, and makes at most two
+    requests. The model's tool call goes to the check, which reads the role's tools from
+    policy.py again and validates the arguments. call-tool sends a call straight to the
+    check with no model. The check runs one of the four tools as the user, and the tool
+    asks policy.py whose expenses the user reaches and reads and writes the SQLite
+    store. The command line, the model server, policy.py and the store are swap
+    points.</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7"
+            markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#1f2937"/>
+    </marker>
+    <style>
+      text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+             fill: #111827; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .name { font-size: 14px; font-weight: 600; text-anchor: middle; }
+      .what { font-size: 12px; fill: #4b5563; text-anchor: middle; }
+      .label { font-size: 12px; fill: #4b5563; }
+      .label-end { font-size: 12px; fill: #4b5563; text-anchor: end; }
+      .group { font-size: 13px; font-weight: 600; fill: #4b5563; }
+      .box { fill: #ffffff; stroke: #1f2937; stroke-width: 1.5; }
+      .flow { stroke: #1f2937; stroke-width: 1.5; fill: none; }
+      .swap { fill: #eef2ff; stroke: #6366f1; stroke-width: 1.2; }
+      .swap-name { font-size: 14px; font-weight: 600; fill: #3730a3; text-anchor: middle; }
+      .swap-what { font-size: 12px; fill: #3730a3; text-anchor: middle; }
+      .area { fill: #f6f8fa; stroke: #d0d7de; stroke-width: 1.5; }
+    </style>
+  </defs>
+
+  <rect width="960" height="570" fill="#ffffff"/>
+
+  <!-- The command line -->
+  <rect class="swap" x="30" y="70" width="210" height="100" rx="8"/>
+  <text class="swap-name" x="135" y="98">Command line</text>
+  <text class="swap-what mono" x="135" y="124">chat --user ID</text>
+  <text class="swap-what mono" x="135" y="146">call-tool --user ID</text>
+
+  <!-- The general part -->
+  <rect class="area" x="280" y="30" width="300" height="360" rx="12"/>
+  <text class="group" x="298" y="54">permissioned_agent, the general part</text>
+
+  <rect class="box" x="300" y="70" width="260" height="90" rx="8"/>
+  <text class="name mono" x="430" y="98">run_agent</text>
+  <text class="what" x="430" y="120">one message, at most one tool call</text>
+  <text class="what" x="430" y="142">2. shows the model the role's tools</text>
+
+  <rect class="box" x="300" y="250" width="260" height="110" rx="8"/>
+  <text class="name mono" x="430" y="278">check_and_run_tool_call</text>
+  <text class="what" x="430" y="302">3. the tool must be the role's, read</text>
+  <text class="what" x="430" y="322">again; the arguments must fit</text>
+  <text class="what" x="430" y="342">their type, with no extra field</text>
+
+  <line class="flow" x1="430" y1="160" x2="430" y2="248" marker-end="url(#arrow)"/>
+  <text class="label" x="440" y="210">the model's tool call</text>
+
+  <!-- The command line starts a run, or sends one call to the check -->
+  <line class="flow" x1="240" y1="110" x2="298" y2="110" marker-end="url(#arrow)"/>
+  <path class="flow" d="M240 150 L262 150 L262 300 L298 300" marker-end="url(#arrow)"/>
+  <text class="label-end" x="254" y="232">call-tool,</text>
+  <text class="label-end" x="254" y="250">no model</text>
+
+  <!-- The model server -->
+  <rect class="swap" x="660" y="70" width="270" height="90" rx="8"/>
+  <text class="swap-name" x="795" y="98">Model server</text>
+  <text class="swap-what" x="795" y="120">any OpenAI-compatible server,</text>
+  <text class="swap-what" x="795" y="140">through the OpenAI SDK</text>
+
+  <line class="flow" x1="562" y1="115" x2="658" y2="115" marker-start="url(#arrow)"
+        marker-end="url(#arrow)"/>
+  <text class="label" x="586" y="104">at most two</text>
+  <text class="label" x="586" y="134">requests</text>
+
+  <!-- The example -->
+  <rect class="area" x="640" y="190" width="300" height="340" rx="12"/>
+  <text class="group" x="658" y="214">expense_example, the example</text>
+
+  <rect class="box" x="665" y="230" width="250" height="80" rx="8"/>
+  <text class="name" x="790" y="258">The four tools</text>
+  <text class="what" x="790" y="280">4. each checks whose expenses</text>
+  <text class="what" x="790" y="298">the user reaches</text>
+
+  <rect class="swap" x="665" y="335" width="250" height="70" rx="8"/>
+  <text class="swap-name mono" x="790" y="362">policy.py</text>
+  <text class="swap-what" x="790" y="384">each role's tools, a rule per action</text>
+
+  <rect class="swap" x="665" y="430" width="250" height="80" rx="8"/>
+  <text class="swap-name" x="790" y="458">SQLite store</text>
+  <text class="swap-what mono" x="790" y="480">data/store.sqlite3</text>
+  <text class="swap-what" x="790" y="498">users and expenses</text>
+
+  <!-- The check runs a tool, which asks the policy and uses the store -->
+  <line class="flow" x1="560" y1="280" x2="663" y2="270" marker-end="url(#arrow)"/>
+  <line class="flow" x1="560" y1="345" x2="663" y2="368" marker-end="url(#arrow)"/>
+  <line class="flow" x1="790" y1="310" x2="790" y2="333" marker-end="url(#arrow)"/>
+  <path class="flow" d="M915 270 L928 270 L928 470 L917 470" marker-end="url(#arrow)"/>
+
+  <!-- The command line loads the user from the store -->
+  <path class="flow" d="M135 170 L135 490 L663 490" marker-end="url(#arrow)"/>
+  <text class="label" x="150" y="480">1. the command line loads the user from the store</text>
+
+  <!-- Legend -->
+  <rect class="swap" x="30" y="535" width="16" height="16" rx="3"/>
+  <text class="label" x="54" y="548">a swap point, with one built choice</text>
+</svg>

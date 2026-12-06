@@ -48,7 +48,7 @@ Stage 4
 
 Stage 5
 
-- [ ] 7. `command_line.py` with the four commands. Proof: through Typer's test runner,
+- [x] 7. `command_line.py` with the four commands. Proof: through Typer's test runner,
       `reset-store` creates the seed store, `call-tool` as an employee calling
       `approve_expense` prints the refusal and leaves the store unchanged, and `chat`
       with a scripted model prints only the expenses its user can list.
@@ -66,5 +66,6 @@ Stage 5
 
 ## Notes for the next session
 
-Steps 1 to 6 are done: everything but the command line and the README. Start at
-step 7.
+Steps 1 to 7 are done, and step 8's README and diagram are written. On a fresh clone
+the README's steps give each refusal from `call-tool` with no key. What is left of
+step 8 is `chat` by hand against a real model, which waits on the user's word.
