@@ -8,7 +8,12 @@ license = "MIT"
 dependencies = [
     "openai>=3.65.0",
     "pydantic>=2.14.4",
+    "rich>=15.0.0",
+    "typer>=0.29.3",
 ]
+
+[project.scripts]
+permissioned-agent = "expense_example.command_line:app"
 
 [dependency-groups]
 dev = [
