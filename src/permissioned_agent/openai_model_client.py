@@ -69,9 +69,10 @@ class OpenAIModelClient:
             model=self._model,
             messages=messages,
             # The tools are sent again, because the messages hold a call to one of
-            # them. The tool choice of none keeps the model from calling another.
-            tools=_tool_params(tools),
-            tool_choice="none",
+            # them. The tool choice of none keeps the model from calling another. A
+            # role with no tools sends neither, as in the first request.
+            tools=_tool_params(tools) if tools else openai.omit,
+            tool_choice="none" if tools else openai.omit,
         )
         return response.choices[0].message.content or ""
 

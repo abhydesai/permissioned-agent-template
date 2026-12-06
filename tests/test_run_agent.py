@@ -48,6 +48,7 @@ def test_the_model_is_given_exactly_the_tools_of_the_users_role(
 
     assert set(model.tools_shown) == policy.ROLE_TOOLS[role]
     assert set(result.offered_tool_names) == policy.ROLE_TOOLS[role]
+    assert f"whose role is {role}" in model.instructions_seen
 
 
 def test_a_reply_with_no_tool_call_is_the_answer_after_one_request(

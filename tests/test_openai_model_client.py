@@ -101,6 +101,17 @@ def test_a_first_request_with_no_tools_sends_no_tool_fields() -> None:
     assert "tools" not in sent[0] and "parallel_tool_calls" not in sent[0]
 
 
+def test_a_second_request_for_a_role_with_no_tools_sends_no_tool_fields() -> None:
+    sent: list[dict[str, Any]] = []
+    client = client_answering({"content": "That was refused."}, sent)
+    call = ToolCall("call_abc", "add_note", "{}")
+
+    client.answer_after_tool("Be brief.", "note", [], call, '{"outcome": "refused"}')
+
+    assert "tools" not in sent[0] and "tool_choice" not in sent[0]
+    assert sent[0]["messages"][3]["tool_call_id"] == "call_abc"
+
+
 def test_the_second_request_holds_the_result_and_the_tool_choice_none() -> None:
     sent: list[dict[str, Any]] = []
     client = client_answering({"content": "The note is added."}, sent)

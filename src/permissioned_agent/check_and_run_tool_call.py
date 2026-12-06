@@ -41,15 +41,26 @@ def check_and_run_tool_call[ActorT: Actor](
         )
     try:
         # Some model servers send empty text for a tool that takes no arguments.
+        parsed = json.loads(call.arguments_json or "{}", parse_float=_whole_as_int)
+    except json.JSONDecodeError as error:
+        return Refused(RefusalReason.INVALID_ARGUMENTS, f"arguments: {error.msg}")
+    try:
         # An extra field is refused here for every tool, whatever its argument type
         # allows, so a field such as a user's id cannot ride along unread. Strict, so
         # that a value of another type, such as true for a number, is not converted.
-        arguments = tool.arguments_type.model_validate_json(
-            call.arguments_json or "{}", strict=True, extra="forbid"
+        arguments = tool.arguments_type.model_validate(
+            parsed, strict=True, extra="forbid"
         )
     except ValidationError as error:
         return Refused(RefusalReason.INVALID_ARGUMENTS, _describe(error))
     return tool.run(actor, arguments)
+
+
+def _whole_as_int(text: str) -> int | float:
+    """A JSON number with a fraction part of zero, such as 1.0, as an integer, because
+    the schema the model is shown counts it as one."""
+    number = float(text)
+    return int(number) if number.is_integer() else number
 
 
 def _describe(error: ValidationError) -> str:

@@ -103,7 +103,8 @@ def tool_result_text(outcome: ToolOutcome) -> str
   a tool that takes none.
 - The check refuses an extra field for every tool, whatever the tool's argument type
   allows, and validates strictly: a value of another type, such as `true` or `"12"`
-  for a number, is refused and not converted.
+  for a number, is refused and not converted. A JSON number with a fraction part of
+  zero, such as `1.0`, is a whole number, as the schema the model is shown counts it.
 - `tool_result_text` gives `{"outcome": "allowed", "result": ...}` or
   `{"outcome": "refused", "reason": ..., "message": ...}`.
 - An error that is not a refusal, such as the store failing, is raised and ends the
@@ -142,7 +143,7 @@ class OpenAIModelClient:
 ```
 
 - `OpenAIModelClient` calls the Chat Completions API. The first request turns parallel
-  tool calls off, and sends no tool fields when the role has no tools. The second sends the tool's result against the call's id with the
+  tool calls off. Neither request sends tool fields when the role has no tools. The second sends the tool's result against the call's id with the
   tool choice set to none.
 - The model's name is read from the environment variable `AGENT_MODEL` by the command
   line. There is no default. The SDK reads `OPENAI_API_KEY` and `OPENAI_BASE_URL`
