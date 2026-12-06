@@ -1,4 +1,4 @@
-"""The command line of the expense example: reset-store, chat, call-tool and show-store."""
+"""The command line of the expense example: the four commands."""
 
 import os
 from pathlib import Path
