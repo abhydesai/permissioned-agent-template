@@ -87,6 +87,46 @@ def test_a_command_before_reset_store_stops_and_creates_no_file(
     assert not (tmp_path / command_line.STORE_PATH).exists()
 
 
+def test_show_store_prints_every_user_with_their_manager_and_every_expense(
+    store: ExpenseStore,
+) -> None:
+    result = runner.invoke(command_line.app, ["show-store"])
+
+    assert result.exit_code == 0, result.output
+    maria_row = next(line for line in result.output.splitlines() if "maria" in line)
+    assert "dev" in maria_row
+    for memo in ("Taxi to the airport", "Parking", "Train", "Books", "Coffee"):
+        assert memo in result.output
+
+
+def test_an_unknown_user_stops_with_the_known_users_and_changes_nothing(
+    store: ExpenseStore,
+) -> None:
+    before = store.list_expenses()
+
+    result = runner.invoke(
+        command_line.app,
+        ["call-tool", "--user", "nobody", "approve_expense", '{"expense_id": 1}'],
+    )
+
+    assert result.exit_code == 1
+    assert "dev, fay, maria, sam" in result.output
+    assert store.list_expenses() == before
+
+
+def test_chat_without_a_key_stops_with_one_line_and_no_traceback(
+    store: ExpenseStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("AGENT_MODEL", "a-model")
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+
+    result = runner.invoke(command_line.app, ["chat", "--user", "dev"], input="hi\n")
+
+    assert result.exit_code == 1
+    assert "OPENAI_API_KEY" in result.output
+    assert result.exception is None or isinstance(result.exception, SystemExit)
+
+
 def test_chat_without_agent_model_stops_before_any_request(
     store: ExpenseStore, monkeypatch: pytest.MonkeyPatch
 ) -> None:

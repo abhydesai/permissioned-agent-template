@@ -38,8 +38,13 @@ def build_model_client() -> ModelClient:
     model = os.environ.get("AGENT_MODEL")
     if not model:
         _stop("Set AGENT_MODEL to the name of the model. .env.example lists the rest.")
-    # The SDK reads OPENAI_API_KEY and OPENAI_BASE_URL itself.
-    return OpenAIModelClient(openai.OpenAI(), model)
+    # The SDK reads OPENAI_API_KEY and OPENAI_BASE_URL itself, and raises when the key
+    # is missing. An error from a request later is not caught, and ends the chat.
+    try:
+        sdk = openai.OpenAI()
+    except openai.OpenAIError as error:
+        _stop(f"{error} .env.example lists the variables.")
+    return OpenAIModelClient(sdk, model)
 
 
 @app.command()

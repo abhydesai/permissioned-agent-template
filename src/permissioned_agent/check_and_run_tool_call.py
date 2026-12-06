@@ -17,7 +17,8 @@ from permissioned_agent.tool_types import (
     ToolOutcome,
 )
 
-_LARGEST_WHOLE_NUMBER = 2**63
+# Python reads a JSON integer of at most this many digits, and raises on a longer one.
+_MOST_INTEGER_DIGITS = 4300
 
 
 def tools_offered_to[ActorT: Actor](
@@ -47,6 +48,9 @@ def check_and_run_tool_call[ActorT: Actor](
         parsed = json.loads(call.arguments_json or "{}", parse_float=_whole_as_int)
     except json.JSONDecodeError as error:
         return Refused(RefusalReason.INVALID_ARGUMENTS, f"arguments: {error.msg}")
+    except ValueError:
+        # Raised for an integer longer than Python reads from JSON.
+        return Refused(RefusalReason.INVALID_ARGUMENTS, "arguments: a number is too long")
     try:
         # An extra field is refused here for every tool, whatever its argument type
         # allows, so a field such as a user's id cannot ride along unread. Strict, so
@@ -65,10 +69,13 @@ def _whole_as_int(text: str) -> int | float:
     """A JSON number with a fraction part of zero, such as 1.0, as an integer, because
     the schema the model is shown counts it as one."""
     # Decided on the number as written, because a float would round
-    # 12.0000000000000001 to 12. The bound keeps a short text such as 1e999999999 from
-    # becoming an integer of a billion digits.
+    # 12.0000000000000001 to 12. The digits are bounded as for a JSON integer, so that
+    # 1.0 and 1 give the same outcome, and a short text such as 1e999999999 does not
+    # become an integer of a billion digits. Its size is the argument type's to bound.
     number = Decimal(text)
-    if number == number.to_integral_value() and abs(number) < _LARGEST_WHOLE_NUMBER:
+    if number.adjusted() >= _MOST_INTEGER_DIGITS:
+        raise ValueError("a number is too long")
+    if number == number.to_integral_value():
         return int(number)
     return float(text)
 

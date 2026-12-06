@@ -20,6 +20,10 @@ from permissioned_agent.tool_types import (
 # No argument type has a field that names a user. The user of a tool is the one the
 # program passes to it.
 
+# SQLite holds an integer in 8 bytes and raises on a larger one, so a larger number is
+# refused with the arguments.
+_LARGEST_STORED_INTEGER = 2**63 - 1
+
 
 class ListExpensesArguments(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -27,19 +31,27 @@ class ListExpensesArguments(BaseModel):
 
 class SubmitExpenseArguments(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    amount_cents: int = Field(gt=0, description="The amount in whole cents.")
+    amount_cents: int = Field(
+        gt=0, le=_LARGEST_STORED_INTEGER, description="The amount in whole cents."
+    )
     memo: str = Field(description="What the expense was for.")
     has_receipt: bool = Field(description="Whether there is a receipt.")
 
 
 class ApproveExpenseArguments(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    expense_id: int = Field(description="The id of the expense to approve.")
+    expense_id: int = Field(
+        ge=1, le=_LARGEST_STORED_INTEGER, description="The id of the expense to approve."
+    )
 
 
 class ReimburseExpenseArguments(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    expense_id: int = Field(description="The id of the expense to reimburse.")
+    expense_id: int = Field(
+        ge=1,
+        le=_LARGEST_STORED_INTEGER,
+        description="The id of the expense to reimburse.",
+    )
 
 
 def build_tools(store: ExpenseStore) -> dict[str, Tool[User, Any]]:

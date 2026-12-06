@@ -152,7 +152,7 @@ the seed data and resets it.
 |---|---|
 | `permissioned-agent reset-store` | Creates the store with the seed data, or resets it |
 | `permissioned-agent chat --user ID` | Prints the user's role and tools, then takes messages until an empty line. After each message it prints each tool call marked allowed or refused with the reason, the model's answer, and the expenses the user can list |
-| `permissioned-agent call-tool --user ID TOOL [JSON]` | Sends one tool call straight to the check, with no model. It shows the `tool_not_allowed` refusal, which `chat` cannot, because the model is never shown such a tool. It needs no key |
+| `permissioned-agent call-tool --user ID TOOL [JSON]` | Sends one tool call straight to the check, with no model. It shows any refusal on demand, such as `tool_not_allowed`, which `chat` shows only when the model returns a tool it was not shown. It needs no key |
 | `permissioned-agent show-store` | Prints every user and every expense, for the person running the example |
 
 ### The seed data

@@ -94,7 +94,7 @@ def test_an_employee_and_a_manager_submit_an_expense_that_is_their_own(
     assert (stored.owner_id, stored.status) == (user_id, Status.SUBMITTED)
 
 
-@pytest.mark.parametrize("amount_cents", [0, -500, True, "1200", 12.5])
+@pytest.mark.parametrize("amount_cents", [0, -500, True, "1200", 12.5, 2**63])
 def test_an_amount_that_is_not_a_whole_number_above_zero_is_refused(
     store: ExpenseStore, amount_cents: object
 ) -> None:
@@ -111,6 +111,15 @@ def test_an_amount_that_is_not_a_whole_number_above_zero_is_refused(
 
     assert reason_of(outcome) is RefusalReason.INVALID_ARGUMENTS
     assert store.list_expenses() == before
+
+
+@pytest.mark.parametrize("expense_id", [2**63, 10**20])
+def test_an_id_larger_than_the_store_holds_is_refused_and_raises_nothing(
+    store: ExpenseStore, expense_id: int
+) -> None:
+    outcome = call_tool(store, "dev", "approve_expense", expense_id=expense_id)
+
+    assert reason_of(outcome) is RefusalReason.INVALID_ARGUMENTS
 
 
 @pytest.mark.parametrize("field", ["owner_id", "user_id"])

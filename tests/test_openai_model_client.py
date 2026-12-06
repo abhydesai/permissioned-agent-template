@@ -3,6 +3,7 @@ so that no request leaves the test."""
 
 import json
 import socket
+from pathlib import Path
 from typing import Any
 
 import httpx2
@@ -10,9 +11,13 @@ import openai
 import pytest
 from pytest_socket import SocketBlockedError
 
+from expense_example.define_expense_agent import build_agent_definition
+from expense_example.expense_store import ExpenseStore
+from expense_example.records import Status
 from permissioned_agent.model_client import ToolDescription
 from permissioned_agent.openai_model_client import OpenAIModelClient
-from permissioned_agent.tool_types import ToolCall
+from permissioned_agent.run_agent import run_agent
+from permissioned_agent.tool_types import RefusalReason, Refused, ToolCall
 
 TOOLS = [
     ToolDescription(
@@ -88,7 +93,42 @@ def test_a_custom_call_is_kept_so_that_a_reply_with_two_calls_runs_neither() -> 
 
     reply = client.first_reply("Be brief.", "note hello", TOOLS)
 
-    assert [call.name for call in reply.tool_calls] == ["add_note", "shell"]
+    assert [call.name for call in reply.tool_calls] == ["add_note", "custom:shell"]
+
+
+def test_a_lone_custom_call_named_as_a_tool_of_the_role_is_refused_and_runs_nothing(
+    tmp_path: Path,
+) -> None:
+    store = ExpenseStore(tmp_path / "store.sqlite3")
+    store.reset_with_seed_data()
+    dev = store.get_user("dev")
+    assert dev is not None
+    custom_call = {
+        "id": "call_1",
+        "type": "custom",
+        "custom": {"name": "approve_expense", "input": '{"expense_id": 1}'},
+    }
+    client = client_answering({"content": None, "tool_calls": [custom_call]}, [])
+
+    result = run_agent(build_agent_definition(store), client, dev, "approve 1")
+
+    [record] = result.tool_calls
+    assert isinstance(record.outcome, Refused)
+    assert record.outcome.reason is RefusalReason.TOOL_NOT_ALLOWED
+    expense = store.get_expense(1)
+    assert expense is not None and expense.status is Status.SUBMITTED
+
+
+def test_the_second_request_sends_a_custom_call_back_as_a_custom_call() -> None:
+    sent: list[dict[str, Any]] = []
+    client = client_answering({"content": "That tool is not available."}, sent)
+    call = ToolCall("call_1", "custom:shell", "ls")
+
+    client.answer_after_tool("Be brief.", "list files", TOOLS, call, "{}")
+
+    assert sent[0]["messages"][2]["tool_calls"] == [
+        {"id": "call_1", "type": "custom", "custom": {"name": "shell", "input": "ls"}}
+    ]
 
 
 def test_a_refusal_from_the_model_is_returned_as_its_answer() -> None:
