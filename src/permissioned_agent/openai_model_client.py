@@ -5,6 +5,7 @@ from collections.abc import Sequence
 import openai
 from openai.types.chat import (
     ChatCompletionFunctionToolParam,
+    ChatCompletionMessage,
     ChatCompletionMessageParam,
 )
 
@@ -31,16 +32,22 @@ class OpenAIModelClient:
             parallel_tool_calls=False if tools else openai.omit,
         )
         reply = response.choices[0].message
+        # Every call is kept, a custom call too, so that the run counts them all and
+        # runs none when there are several. A custom call has no tool of that name, so
+        # alone it is refused.
         calls = tuple(
             ToolCall(
                 id=call.id,
                 name=call.function.name,
                 arguments_json=call.function.arguments,
             )
-            for call in reply.tool_calls or ()
             if call.type == "function"
+            else ToolCall(
+                id=call.id, name=call.custom.name, arguments_json=call.custom.input
+            )
+            for call in reply.tool_calls or ()
         )
-        return ModelReply(text=reply.content or "", tool_calls=calls)
+        return ModelReply(text=_reply_text(reply), tool_calls=calls)
 
     def answer_after_tool(
         self,
@@ -74,7 +81,12 @@ class OpenAIModelClient:
             tools=_tool_params(tools) if tools else openai.omit,
             tool_choice="none" if tools else openai.omit,
         )
-        return response.choices[0].message.content or ""
+        return _reply_text(response.choices[0].message)
+
+
+def _reply_text(reply: ChatCompletionMessage) -> str:
+    # A model that declines puts its explanation in `refusal` and leaves `content` empty.
+    return reply.content or reply.refusal or ""
 
 
 def _opening_messages(

@@ -74,6 +74,34 @@ def test_a_tool_call_in_a_reply_becomes_a_tool_call_of_the_run() -> None:
     assert reply.text == ""
 
 
+def test_a_custom_call_is_kept_so_that_a_reply_with_two_calls_runs_neither() -> None:
+    sent: list[dict[str, Any]] = []
+    tool_calls = [
+        {
+            "id": "call_1",
+            "type": "function",
+            "function": {"name": "add_note", "arguments": '{"text": "hello"}'},
+        },
+        {"id": "call_2", "type": "custom", "custom": {"name": "shell", "input": "ls"}},
+    ]
+    client = client_answering({"content": None, "tool_calls": tool_calls}, sent)
+
+    reply = client.first_reply("Be brief.", "note hello", TOOLS)
+
+    assert [call.name for call in reply.tool_calls] == ["add_note", "shell"]
+
+
+def test_a_refusal_from_the_model_is_returned_as_its_answer() -> None:
+    sent: list[dict[str, Any]] = []
+    client = client_answering({"content": None, "refusal": "I cannot help."}, sent)
+    call = ToolCall("call_abc", "add_note", "{}")
+
+    reply = client.first_reply("Be brief.", "hello", TOOLS)
+    answer = client.answer_after_tool("Be brief.", "note", TOOLS, call, "{}")
+
+    assert (reply.text, answer) == ("I cannot help.", "I cannot help.")
+
+
 def test_the_first_request_holds_the_tools_and_turns_parallel_tool_calls_off() -> None:
     sent: list[dict[str, Any]] = []
     client = client_answering({"content": "Hello."}, sent)

@@ -1,5 +1,6 @@
 """The check, on a made-up definition of two roles with no example behind it."""
 
+import datetime
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -186,7 +187,7 @@ def test_a_whole_number_is_accepted_for_a_whole_number_argument_as_its_schema_sa
     assert outcome == Allowed(3)
 
 
-@pytest.mark.parametrize("value", ["3.5", "true", '"3"'])
+@pytest.mark.parametrize("value", ["3.5", "true", '"3"', "3.0000000000000001", "1e999"])
 def test_a_value_that_is_not_a_whole_number_is_refused_for_a_whole_number_argument(
     value: str,
 ) -> None:
@@ -196,6 +197,27 @@ def test_a_value_that_is_not_a_whole_number_is_refused_for_a_whole_number_argume
 
     assert isinstance(outcome, Refused)
     assert outcome.reason is RefusalReason.INVALID_ARGUMENTS
+
+
+class DayArguments(BaseModel):
+    day: datetime.date
+
+
+def test_a_value_the_schema_shows_as_a_string_such_as_a_date_is_accepted() -> None:
+    def plan(actor: Person, arguments: DayArguments) -> ToolOutcome:
+        return Allowed(arguments.day.isoformat())
+
+    definition = AgentDefinition[Person](
+        tools={"plan": Tool("plan", "Plan.", DayArguments, plan)},
+        tool_names_for_role=lambda role: frozenset({"plan"}),
+        instructions_for=lambda actor: "",
+    )
+
+    outcome = check_and_run_tool_call(
+        definition, READER, ToolCall("call_1", "plan", '{"day": "2026-12-05"}')
+    )
+
+    assert outcome == Allowed("2026-12-05")
 
 
 def test_empty_arguments_text_is_read_as_no_arguments() -> None:

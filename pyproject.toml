@@ -11,7 +11,15 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["lefthook", "pytest", "pytest-cov", "pytest-socket", "ruff", "ty"]
+dev = [
+    "httpx2>=2.18.0",
+    "lefthook",
+    "pytest",
+    "pytest-cov",
+    "pytest-socket",
+    "ruff",
+    "ty",
+]
 
 [build-system]
 requires = ["hatchling"]

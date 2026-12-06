@@ -1,6 +1,7 @@
 """The check: which tools an actor is offered, and whether one tool call may run."""
 
 import json
+from decimal import Decimal
 from typing import Any
 
 from pydantic import ValidationError
@@ -15,6 +16,8 @@ from permissioned_agent.tool_types import (
     ToolCall,
     ToolOutcome,
 )
+
+_LARGEST_WHOLE_NUMBER = 2**63
 
 
 def tools_offered_to[ActorT: Actor](
@@ -48,8 +51,10 @@ def check_and_run_tool_call[ActorT: Actor](
         # An extra field is refused here for every tool, whatever its argument type
         # allows, so a field such as a user's id cannot ride along unread. Strict, so
         # that a value of another type, such as true for a number, is not converted.
-        arguments = tool.arguments_type.model_validate(
-            parsed, strict=True, extra="forbid"
+        # Validated as JSON, so that a value the schema shows as a string, such as a
+        # date, is read as JSON gives it.
+        arguments = tool.arguments_type.model_validate_json(
+            json.dumps(parsed), strict=True, extra="forbid"
         )
     except ValidationError as error:
         return Refused(RefusalReason.INVALID_ARGUMENTS, _describe(error))
@@ -59,8 +64,13 @@ def check_and_run_tool_call[ActorT: Actor](
 def _whole_as_int(text: str) -> int | float:
     """A JSON number with a fraction part of zero, such as 1.0, as an integer, because
     the schema the model is shown counts it as one."""
-    number = float(text)
-    return int(number) if number.is_integer() else number
+    # Decided on the number as written, because a float would round
+    # 12.0000000000000001 to 12. The bound keeps a short text such as 1e999999999 from
+    # becoming an integer of a billion digits.
+    number = Decimal(text)
+    if number == number.to_integral_value() and abs(number) < _LARGEST_WHOLE_NUMBER:
+        return int(number)
+    return float(text)
 
 
 def _describe(error: ValidationError) -> str:
