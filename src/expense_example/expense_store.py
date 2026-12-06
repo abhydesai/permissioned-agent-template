@@ -8,24 +8,24 @@ from pathlib import Path
 from expense_example.records import Expense, NewExpense, Role, Status, User
 from expense_example.seed_data import SEED_EXPENSES, SEED_USERS
 
-_CREATE_TABLES = """
-DROP TABLE IF EXISTS expenses;
-DROP TABLE IF EXISTS users;
-CREATE TABLE users (
-    id TEXT PRIMARY KEY,
-    name TEXT NOT NULL,
-    role TEXT NOT NULL,
-    manager_id TEXT REFERENCES users (id)
-);
-CREATE TABLE expenses (
-    id INTEGER PRIMARY KEY,
-    owner_id TEXT NOT NULL REFERENCES users (id),
-    amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
-    memo TEXT NOT NULL,
-    has_receipt INTEGER NOT NULL,
-    status TEXT NOT NULL
-);
-"""
+_REPLACE_TABLES = (
+    "DROP TABLE IF EXISTS expenses",
+    "DROP TABLE IF EXISTS users",
+    """CREATE TABLE users (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        role TEXT NOT NULL,
+        manager_id TEXT REFERENCES users (id)
+    )""",
+    """CREATE TABLE expenses (
+        id INTEGER PRIMARY KEY,
+        owner_id TEXT NOT NULL REFERENCES users (id),
+        amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+        memo TEXT NOT NULL,
+        has_receipt INTEGER NOT NULL,
+        status TEXT NOT NULL
+    )""",
+)
 _EXPENSE_COLUMNS = "id, owner_id, amount_cents, memo, has_receipt, status"
 
 
@@ -46,9 +46,12 @@ class ExpenseStore:
     def reset_with_seed_data(self) -> None:
         """Create the file if it is missing, and replace what it holds with the seed."""
         self._path.parent.mkdir(parents=True, exist_ok=True)
-        with closing(sqlite3.connect(self._path)) as connection:
-            connection.executescript(_CREATE_TABLES)
+        # One transaction for the tables and the seed, so a reset that fails leaves the
+        # store as it was.
         with self._transaction() as connection:
+            connection.execute("BEGIN")
+            for statement in _REPLACE_TABLES:
+                connection.execute(statement)
             connection.executemany(
                 "INSERT INTO users (id, name, role, manager_id) VALUES (?, ?, ?, ?)",
                 [(user.id, user.name, user.role, user.manager_id) for user in SEED_USERS],

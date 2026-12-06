@@ -34,7 +34,7 @@ Stage 2
 
 Stage 3
 
-- [ ] 4. `policy.py`, `expense_tools.py` and `define_expense_agent.py`. Proof: rules 3
+- [x] 4. `policy.py`, `expense_tools.py` and `define_expense_agent.py`. Proof: rules 3
       to 11, 14, 15 and 19, each sent straight to the check.
 
 Stage 4
@@ -66,5 +66,5 @@ Stage 5
 
 ## Notes for the next session
 
-Steps 1 to 3 are done: the checks, the general part's check, and the example's
-records and store. Start at step 4.
+Steps 1 to 4 are done: the checks, the general part's check, and the example's
+records, store, policy and tools. Start at step 5.
