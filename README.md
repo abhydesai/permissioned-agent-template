@@ -13,6 +13,25 @@ It is a template, not a finished product. It builds the least that makes the sys
 work, puts each part that differs between uses behind a swap point, and lists what it
 leaves out and where each would attach.
 
+## What it does
+
+- **The program sets the user.** The user comes from the command line, never from the
+  model. No tool takes the user as an argument.
+- **Tools by role.** The model is shown only the tools of the user's role.
+- **A check on every call.** Each tool call is checked against the role again before it
+  runs, and its arguments against the tool's argument type.
+- **Rules on records.** Each tool checks whose records the user can reach, with one rule
+  per action in `expense_example/policy.py`. A manager can approve a direct report's
+  expense and never their own.
+- **Refusals the model reads.** A refused call goes back to the model as a tool result
+  with one of five reasons, and the model answers in text.
+- **A command line** that runs with a scripted model and no key, or with any model
+  server that speaks the OpenAI chat format.
+
+It has no sign-in, makes at most one tool call per message, and keeps no memory of earlier
+messages. The full list of what is left out is in the
+["Not built" table of `docs/SPEC.md`](docs/SPEC.md#not-built-and-where-each-attaches).
+
 ## Status
 
 Everything in `docs/SPEC.md` under "What is built" is built, and the tests run every
