@@ -15,9 +15,10 @@ leaves out and where each would attach.
 
 ## Status
 
-The check on a tool call and the example's store, permission rules and four tools are
-built, and the tests send tool calls to the check. The run, the model client and the
-command line are not built yet. `docs/SPEC.md` describes the
+The check on a tool call, the run, the model client and the example's store,
+permission rules and four tools are built, and the tests run them with a scripted
+model. The command line is not built yet, and no run against a real model has been
+made. `docs/SPEC.md` describes the
 whole project, and `docs/work/build-the-template.md` holds the build steps. This README gains the commands and the setup when they exist.
 
 ## Change the template
@@ -72,7 +73,7 @@ an agent loop, is listed with where each would attach in the
 | `docs/DECISIONS.md` | What was chosen and what was turned down |
 | `docs/TECH_STACK.md` | The main technology choices |
 | `docs/work/build-the-template.md` | The build steps |
-| `src/permissioned_agent/` | The general part: the types and the check on a tool call |
+| `src/permissioned_agent/` | The general part: the types, the check on a tool call, the run and the model client |
 | `src/expense_example/` | The example: the records, the seed data, the store, the permission rules in `policy.py` and the four tools |
 | `tests/` | The tests |
 | `package.json`, `pyproject.toml`, `lefthook.yml`, `.gitleaks.toml` | The checks and the pre-commit hook |

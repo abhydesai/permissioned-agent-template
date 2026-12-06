@@ -12,3 +12,5 @@ the same day adds a number, as in `2026-12-04.1`.
   arguments fit the tool's type.
 - The expense example: the records, the seed data, the SQLite store, the permission
   rules in `policy.py` and the four tools.
+- `run_agent`, which runs one message for one user with at most one tool call, and a
+  model client for an OpenAI-compatible server.

@@ -39,9 +39,9 @@ Stage 3
 
 Stage 4
 
-- [ ] 5. `model_client.py`, `run_agent.py` and a scripted model in `tests/`. Proof:
+- [x] 5. `model_client.py`, `run_agent.py` and a scripted model in `tests/`. Proof:
       rules 1, 12, 13, 16 and the scenario of rule 17.
-- [ ] 6. `openai_model_client.py`. Proof: with the OpenAI SDK given a transport that
+- [x] 6. `openai_model_client.py`. Proof: with the OpenAI SDK given a transport that
       answers from a script in the test, a tool call in a reply becomes a `ToolCall`,
       the second request holds the tool's result against the call's id, and its tool
       choice is none. Rule 21.
@@ -66,5 +66,5 @@ Stage 5
 
 ## Notes for the next session
 
-Steps 1 to 4 are done: the checks, the general part's check, and the example's
-records, store, policy and tools. Start at step 5.
+Steps 1 to 6 are done: everything but the command line and the README. Start at
+step 7.

@@ -142,7 +142,7 @@ class OpenAIModelClient:
 ```
 
 - `OpenAIModelClient` calls the Chat Completions API. The first request turns parallel
-  tool calls off. The second sends the tool's result against the call's id with the
+  tool calls off, and sends no tool fields when the role has no tools. The second sends the tool's result against the call's id with the
   tool choice set to none.
 - The model's name is read from the environment variable `AGENT_MODEL` by the command
   line. There is no default. The SDK reads `OPENAI_API_KEY` and `OPENAI_BASE_URL`
