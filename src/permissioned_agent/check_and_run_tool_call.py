@@ -1,7 +1,7 @@
 """The check: which tools an actor is offered, and whether one tool call may run."""
 
 import json
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from pydantic import ValidationError
@@ -72,7 +72,11 @@ def _whole_as_int(text: str) -> int | float:
     # 12.0000000000000001 to 12. The digits are bounded as for a JSON integer, so that
     # 1.0 and 1 give the same outcome, and a short text such as 1e999999999 does not
     # become an integer of a billion digits. Its size is the argument type's to bound.
-    number = Decimal(text)
+    try:
+        number = Decimal(text)
+    except InvalidOperation:
+        # Raised for an exponent past what Decimal holds, such as 1e9999999999999999999.
+        raise ValueError("a number is too long") from None
     if number.adjusted() >= _MOST_INTEGER_DIGITS:
         raise ValueError("a number is too long")
     if number == number.to_integral_value():

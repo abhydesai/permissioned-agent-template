@@ -162,7 +162,6 @@ an agent loop, is listed with where each would attach in the
 | `docs/DECISIONS.md` | What was chosen and what was turned down |
 | `docs/TECH_STACK.md` | The main technology choices |
 | `docs/images/architecture.svg` | The architecture diagram |
-| `docs/work/build-the-template.md` | The build steps |
 | `src/permissioned_agent/` | The general part: the types, the check on a tool call, the run and the model client |
 | `src/expense_example/` | The example: the records, the seed data, the store, the permission rules in `policy.py`, the four tools and the command line |
 | `tests/` | The tests, with the scripted model in `tests/scripted_model.py` |

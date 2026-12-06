@@ -8,6 +8,8 @@ the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
 
+## 2026-12-06
+
 - The check on a tool call: a call runs only when the user's role has the tool and the
   arguments fit the tool's type.
 - The expense example: the records, the seed data, the SQLite store, the permission
