@@ -59,7 +59,7 @@ def chat(
     definition = build_agent_definition(store)
     model = build_model_client()
     tool_names = [tool.name for tool in tools_offered_to(definition, actor)]
-    console.print(f"Acting for {actor.name}, role {actor.role}.")
+    console.print(f"Acting for {escape(actor.name)}, role {actor.role}.")
     console.print(f"Tools: {', '.join(tool_names) or 'none'}")
     console.print("Type a message. An empty line ends the chat.")
     while message := _read_message():
@@ -68,7 +68,7 @@ def chat(
             typer.echo(_describe_call(record.call, record.outcome))
         typer.echo(f"Agent: {result.answer}")
         visible = [e for e in store.list_expenses() if policy.can_list(actor, e)]
-        console.print(_expenses_table(f"Expenses {actor.name} can list", visible))
+        console.print(_expenses_table(f"Expenses {escape(actor.name)} can list", visible))
 
 
 @app.command()
