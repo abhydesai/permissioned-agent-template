@@ -16,7 +16,8 @@ leaves out and where each would attach.
 ## Status
 
 Everything in `docs/SPEC.md` under "What is built" is built, and the tests run every
-command with a scripted model. No run against a real model has been made yet.
+command with a scripted model. `chat` was run by hand against `openai/gpt-6-luna`
+through OpenRouter on December 6, 2026, as each seed user; `docs/SPEC.md` records it.
 
 ## Set up
 
