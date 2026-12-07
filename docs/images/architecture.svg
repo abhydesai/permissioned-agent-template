@@ -5,9 +5,11 @@
     run shows the model server only the tools of the user's role, and makes at most two
     requests. The model's tool call goes to the check, which reads the role's tools from
     policy.py again and validates the arguments. call-tool sends a call straight to the
-    check with no model. The check runs one of the four tools as the user, and the tool
-    asks policy.py whose expenses the user reaches and reads and writes the SQLite
-    store. The command line, the model server, policy.py and the store are swap
+    check with no model, and prints the result. The check runs one of the four tools as
+    the user, and the tool asks policy.py whose expenses the user reaches and reads or
+    changes the expenses in the SQLite store. The result, or the refusal, goes back to
+    the run, and the run returns the model's answer to the command line, which prints
+    it. The command line, the model server, policy.py and the store are swap
     points.</desc>
 
   <defs>
@@ -56,12 +58,20 @@
   <text class="what" x="430" y="322">again; the arguments must fit</text>
   <text class="what" x="430" y="342">their type, with no extra field</text>
 
-  <line class="flow" x1="430" y1="160" x2="430" y2="248" marker-end="url(#arrow)"/>
-  <text class="label" x="440" y="210">the model's tool call</text>
+  <line class="flow" x1="390" y1="160" x2="390" y2="248" marker-end="url(#arrow)"/>
+  <text class="label-end" x="382" y="200">the model's</text>
+  <text class="label-end" x="382" y="218">tool call</text>
+  <line class="flow" x1="470" y1="250" x2="470" y2="162" marker-end="url(#arrow)"/>
+  <text class="label" x="480" y="200">the result,</text>
+  <text class="label" x="480" y="218">or the refusal</text>
 
   <!-- The command line starts a run, or sends one call to the check -->
-  <line class="flow" x1="240" y1="110" x2="298" y2="110" marker-end="url(#arrow)"/>
-  <path class="flow" d="M240 150 L262 150 L262 300 L298 300" marker-end="url(#arrow)"/>
+  <line class="flow" x1="240" y1="95" x2="298" y2="95" marker-end="url(#arrow)"/>
+  <text class="label" x="243" y="88">message</text>
+  <line class="flow" x1="300" y1="130" x2="242" y2="130" marker-end="url(#arrow)"/>
+  <text class="label" x="249" y="123">answer</text>
+  <path class="flow" d="M242 160 L262 160 L262 300 L298 300" marker-start="url(#arrow)"
+        marker-end="url(#arrow)"/>
   <text class="label-end" x="254" y="232">call-tool,</text>
   <text class="label-end" x="254" y="250">no model</text>
 
@@ -99,6 +109,8 @@
   <line class="flow" x1="560" y1="345" x2="663" y2="368" marker-end="url(#arrow)"/>
   <line class="flow" x1="790" y1="310" x2="790" y2="333" marker-end="url(#arrow)"/>
   <path class="flow" d="M915 270 L928 270 L928 470 L917 470" marker-end="url(#arrow)"/>
+  <text class="label" x="948" y="370" text-anchor="middle"
+        transform="rotate(90 948 370)">reads or changes the expenses</text>
 
   <!-- The command line loads the user from the store -->
   <path class="flow" d="M135 170 L135 490 L663 490" marker-end="url(#arrow)"/>
