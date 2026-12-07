@@ -8,6 +8,8 @@ the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
 
+- An "At scale" section in `docs/SPEC.md`, with a short one in the README: what
+  breaks first as the agent grows, the sign of it, and where each fix attaches.
 ## 2026-12-06
 
 - The check on a tool call: a call runs only when the user's role has the tool and the

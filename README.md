@@ -166,6 +166,15 @@ What the template leaves out, such as sign-in, a confirmation step before a writ
 an agent loop, is listed with where each would attach in the
 ["Not built" table of `docs/SPEC.md`](docs/SPEC.md#not-built-and-where-each-attaches).
 
+## At scale
+
+The agent takes its user from the `--user` option, and nothing proves who typed it, so
+the first break comes with the second person who uses the agent, at any load: anyone who
+can run the command can act as any user. The breaks that follow, as people, expenses,
+requests, tools and services grow, are listed in order with their fix and where it
+attaches in
+["At scale" in `docs/SPEC.md`](docs/SPEC.md#at-scale-what-breaks-first-and-where-the-fix-attaches).
+
 ## Files
 
 | File | What it holds |

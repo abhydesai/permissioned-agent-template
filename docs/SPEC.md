@@ -207,6 +207,32 @@ Dev's own, and expenses 5 and 6 are in the wrong status for an approval.
 | A lasting record of every allowed and refused call | In the check, where every decision is made |
 | A reach written into the store's query, for a large table | In `list_expenses` and the store, checked against the same policy rule |
 
+## At scale: what breaks first, and where the fix attaches
+
+The agent runs from a command line, and the user it acts for comes from the `--user`
+option. The permission rules are plain Python in one file, `policy.py`, and the store is
+one SQLite file. A run makes at most two model requests and runs at most one tool call.
+Each row below is a break that comes with growth, in the order it comes, and the fix in
+this design.
+
+| What breaks | What grows | The sign | The fix | Where it attaches |
+|---|---|---|---|---|
+| Anyone who can run the command can act as any user | People using the agent, beyond the one person at the terminal | An expense is submitted or approved that its user did not ask for. The store has no field for who acted | Sign-in that supplies the user, loaded from the store for each run. `chat` now loads the user once, when it starts | Before `run_agent`, in a new caller of it: a new implementation of the front end swap point |
+| No lasting record of who did what | People using the agent, and messages | A question such as "who approved expense 2" has no answer: `RunResult` is returned to the caller and printed, then gone | Write every allowed and refused call, with the user, the tool, the arguments and the outcome, to a lasting log | In `check_and_run_tool_call`, where every decision is made, and in `run_agent` for a reply with several tool calls, which never reaches the check |
+| A listing no longer fits in the model request | Expenses a user can list. Finance lists every expense | `list_expenses` returns all of them, and the second model request carries the whole result. Its cost grows with the table until the model server refuses the request, which ends the run. `chat` also prints the whole list after each message | Fields on `ListExpensesArguments` for a status and a page of capped size, none naming a user, and a bound on what `chat` prints | `ListExpensesArguments` and the `list_expenses` tool in `expense_tools.py`, and `chat` in `command_line.py`. The check validates the new fields as it does any argument |
+| Model requests are refused, and a run can end after its tool ran | Messages per second. A message with a tool call makes two model requests | Rate-limit errors from the model server, after the OpenAI SDK's own retries, end the run. When the second request fails, the call has already changed the store, and a resent "submit" adds a second expense | More capacity at the model server, or another server. A model client that retries the second request more times than the first, because its tool has already run | The model swap point: `OPENAI_BASE_URL` and `AGENT_MODEL`, or a new implementation of `ModelClient` |
+| One SQLite file stops being one shared store | Copies of the caller, and writes at the same time | With copies on one file, a locked file is an error that ends the run. With a file per copy, an expense submitted through one copy is missing from another | A server database. `change_status` stays one update that names the expected status | A new implementation of the store swap point: `expense_store.py` rewritten with the same functions. `ExpenseStore` takes a file path, so its caller changes too |
+| Listing reads the whole table | Expenses in the store, whoever owns them | An employee's listing, and `chat`'s list after each message, take time that grows with every user's expenses, not with the employee's own | The reach written into the store's query, tested against `can_list`, with indexes on the owner and the manager, which the tables do not have | `list_expenses` and a new store function for a user's reach. The store gains a function, so this changes code around the store swap point |
+| A role's tools crowd the model request | Tools in one role | Both model requests carry every tool of the role and its argument schema. Requests grow, and more calls are refused with `invalid_arguments` | Narrower roles in `ROLE_TOOLS`, or several agent definitions, each with some of the tools. The check reads the role's tools itself, so offering fewer never changes a permission | `ROLE_TOOLS` in `policy.py`, or `build_agent_definition`. Choosing tools per message would change the step after `tools_offered_to` in `run_agent`, and rule 1, which says the model is given exactly the role's tools |
+| One role per user | Kinds of job, and people with more than one | `ROLE_TOOLS` gains a combined role for each mix of jobs | Combined roles first. Then several roles per user | First, a new `Role` in `records.py` with its entry in `ROLE_TOOLS` and its rules in `policy.py`. Several roles per user change the general part, `permissioned_agent`, because `Actor.role` and `tool_names_for_role` take one role |
+| Services that need the same rules give different answers | Services | The same user and record are allowed in one service and refused in another after a rule changes | One copy of the rules that every service calls. For a service not in Python, a policy engine such as Open Policy Agent, which needs the records turned into its own form and the listing's reach written a second time | A new implementation of the permission rules swap point: the functions of `policy.py` keep their names and inputs |
+
+The first two rows come with the second person who uses the agent, at any load. The rows
+that change code rather than add a new implementation of a swap point are the lasting
+record and several roles per user, which change the general part, and the two listing
+rows, which change the `list_expenses` tool and, for the reach, give the store a new
+function.
+
 ## Areas
 
 - [The types, the functions and the rules](spec/types-functions-and-rules.md): the
