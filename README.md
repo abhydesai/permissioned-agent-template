@@ -32,12 +32,6 @@ It has no sign-in, makes at most one tool call per message, and keeps no memory 
 messages. The full list of what is left out is in the
 ["Not built" table of `docs/SPEC.md`](docs/SPEC.md#not-built-and-where-each-attaches).
 
-## Status
-
-Everything in `docs/SPEC.md` under "What is built" is built, and the tests run every
-command with a scripted model. `chat` was run by hand against `openai/gpt-6-luna`
-through OpenRouter on December 6, 2026, as each seed user; `docs/SPEC.md` records it.
-
 ## Set up
 
 The project needs [uv](https://docs.astral.sh/uv/), which installs Python 3.12 and the
