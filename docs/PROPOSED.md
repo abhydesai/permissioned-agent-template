@@ -22,10 +22,3 @@ fix or a change that someone raised and that may or may not be done.
 ```
 
 ## List
-
-### 2026-12-17: the general package holds the check of whose records a call reaches
-
-- Why: `permissioned_agent` checks only that a tool is among the role's tools. Each tool
-  of the example loads the record and calls the policy's rules itself, in a fixed order.
-  A person adapting the template writes new tools, and a tool that leaves a step out
-  reaches every record with no test failing.
