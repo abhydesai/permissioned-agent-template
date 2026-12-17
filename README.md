@@ -184,6 +184,7 @@ attaches in
 | `docs/spec/types-functions-and-rules.md` | The modules, the types, the functions and the rules the tests check |
 | `docs/DECISIONS.md` | What was chosen and what was turned down |
 | `docs/TECH_STACK.md` | The main technology choices |
+| `docs/work/move-the-record-check-into-the-package.md` | The work in progress: the general package checks whose records a call reaches |
 | `docs/images/architecture.svg` | The architecture diagram |
 | `src/permissioned_agent/` | The general part: the types, the check on a tool call, the run and the model client |
 | `src/expense_example/` | The example: the records, the seed data, the store, the permission rules in `policy.py`, the four tools and the command line |
