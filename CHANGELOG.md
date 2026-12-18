@@ -8,6 +8,8 @@ the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
 
+## 2026-12-17
+
 - The check on a tool call now also asks whose records the call reaches, before the
   tool runs. A tool is one of three kinds, `ToolOnOneRecord`, `ToolOnManyRecords` or
   `ToolOnNoRecord`, and names how its records are loaded and the rules for them.
