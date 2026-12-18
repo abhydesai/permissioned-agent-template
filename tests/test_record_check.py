@@ -45,10 +45,6 @@ def reaches(actor: Person, letter: Letter) -> bool:
     return actor.id in (letter.sender_id, letter.reader_id)
 
 
-def may_burn(actor: Person, letter: Letter) -> bool:
-    return actor.id == letter.sender_id
-
-
 @dataclass
 class Letters:
     """A made-up system: a letter is reached by its sender and its reader, burned only
@@ -57,6 +53,16 @@ class Letters:
     letters: dict[int, Letter]
     # Every record a tool received from the check, in order.
     received: list[object] = field(default_factory=list)
+    # The steps the check took for `burn_letter`, in order.
+    steps: list[str] = field(default_factory=list)
+
+    def load_letter(self, arguments: LetterArguments) -> Letter | None:
+        self.steps.append("load")
+        return self.letters.get(arguments.letter_id)
+
+    def may_burn(self, actor: Person, letter: Letter) -> bool:
+        self.steps.append("action rule")
+        return actor.id == letter.sender_id
 
     def burn_letter(
         self, actor: Person, arguments: LetterArguments, letter: Letter
@@ -81,9 +87,9 @@ class Letters:
                     name="burn_letter",
                     description="Burn a letter.",
                     arguments_type=LetterArguments,
-                    load_record=lambda arguments: self.letters.get(arguments.letter_id),
+                    load_record=self.load_letter,
                     reaches=reaches,
-                    may_act=may_burn,
+                    may_act=self.may_burn,
                     record_not_available_message="No such letter for this person.",
                     action_not_allowed_message=lambda arguments: (
                         f"This person may not burn letter {arguments.letter_id}."
@@ -172,11 +178,15 @@ def test_a_reached_record_the_actor_may_not_act_on_is_refused_before_the_tool_ru
 
 
 def test_a_record_that_fails_both_rules_gets_the_refusal_for_reach() -> None:
-    # Ana neither reaches letter 3 nor may burn it. The refusal is the one for reach.
-    outcome = call(letters(), ANA, "burn_letter", letter_id=3)
+    # Ana neither reaches letter 3 nor may burn it. The refusal is the one for reach,
+    # and the action's rule is not asked.
+    system = letters()
+
+    outcome = call(system, ANA, "burn_letter", letter_id=3)
 
     assert isinstance(outcome, Refused)
     assert outcome.reason is RefusalReason.RECORD_NOT_AVAILABLE
+    assert system.steps == ["load"]
 
 
 def test_the_arguments_are_checked_before_any_record_is_loaded() -> None:
@@ -186,6 +196,7 @@ def test_the_arguments_are_checked_before_any_record_is_loaded() -> None:
 
     assert isinstance(outcome, Refused)
     assert outcome.reason is RefusalReason.INVALID_ARGUMENTS
+    assert system.steps == []
 
 
 def test_a_tool_on_many_records_receives_only_the_records_the_actor_reaches() -> None:

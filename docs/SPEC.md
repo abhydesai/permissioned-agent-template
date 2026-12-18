@@ -45,7 +45,8 @@ built choice that someone starting from the template is likely to replace.
 
 - The checks, the pre-commit hook and the CI workflow.
 - In `permissioned_agent`: the types and the check, which refuses a tool call outside
-  the user's role or with arguments that do not fit.
+  the user's role or with arguments that do not fit, and asks the rules a tool names
+  for whose records the call reaches before the tool runs.
 - In `expense_example`: the records, the seed data, the SQLite store, the permission
   rules in `policy.py`, the four tools, the agent's definition and the command line.
 - In `permissioned_agent`: `run_agent`, which runs one message for one user, and the

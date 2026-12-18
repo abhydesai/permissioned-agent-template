@@ -2,7 +2,7 @@
 
 import json
 from decimal import Decimal, InvalidOperation
-from typing import Any
+from typing import Any, assert_never
 
 from pydantic import ValidationError
 
@@ -15,6 +15,7 @@ from permissioned_agent.tool_types import (
     Tool,
     ToolCall,
     ToolOnManyRecords,
+    ToolOnNoRecord,
     ToolOnOneRecord,
     ToolOutcome,
 )
@@ -93,9 +94,15 @@ def _check_records_and_run[ActorT: Actor](
             if tool.reaches(actor, record)
         ]
         return tool.run(actor, arguments, reached)
-    if not tool.may_act(actor):
-        return Refused(RefusalReason.ACTION_NOT_ALLOWED, tool.action_not_allowed_message)
-    return tool.run(actor, arguments)
+    if isinstance(tool, ToolOnNoRecord):
+        if not tool.may_act(actor):
+            return Refused(
+                RefusalReason.ACTION_NOT_ALLOWED, tool.action_not_allowed_message
+            )
+        return tool.run(actor, arguments)
+    # Raises for an object of none of the three kinds, which only code that skips the
+    # type check can put in a definition.
+    assert_never(tool)
 
 
 def _whole_as_int(text: str) -> int | float:
