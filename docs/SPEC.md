@@ -45,7 +45,8 @@ built choice that someone starting from the template is likely to replace.
 
 - The checks, the pre-commit hook and the CI workflow.
 - In `permissioned_agent`: the types and the check, which refuses a tool call outside
-  the user's role or with arguments that do not fit.
+  the user's role or with arguments that do not fit, and asks the rules a tool names
+  for whose records the call reaches before the tool runs.
 - In `expense_example`: the records, the seed data, the SQLite store, the permission
   rules in `policy.py`, the four tools, the agent's definition and the command line.
 - In `permissioned_agent`: `run_agent`, which runs one message for one user, and the
@@ -78,8 +79,9 @@ The permissions are held at four points:
 2. The model is shown only the tools of the user's role.
 3. Every tool call the model returns is checked against the role's tools again before
    it runs. Hiding a tool from the model is not the permission check.
-4. The tool checks whose records the user can reach, with the rule for its action in
-   the policy file.
+4. The check then asks whose records the user can reach. Each tool names how its
+   records are loaded and the rules for them in the policy file, and the check asks
+   those rules before the tool runs.
 
 The path of one message. Dev is a manager, Maria reports to Dev, and Sam does not. Dev
 types "approve expense 3", and expense 3 is Sam's.
@@ -92,10 +94,11 @@ types "approve expense 3", and expense 3 is Sam's.
    The model returns the call `approve_expense` with `expense_id` 3.
 4. The check takes the call. The tool's name must be among the role's tools, read from
    the policy again. The arguments must fit the tool's argument type, which allows no
-   extra field. Then the tool runs with Dev as its user.
-5. The tool loads expense 3 and asks the policy whether Dev can list it. Dev cannot, so
-   the tool returns the refusal `record_not_available`, the same one an id that does
-   not exist gets.
+   extra field.
+5. `approve_expense` is a tool on one record. The check loads expense 3 the way the
+   tool names and asks the policy whether Dev can list it. Dev cannot, so the check
+   returns the refusal `record_not_available`, the same one an id that does not exist
+   gets, and the tool does not run.
 6. The refusal goes back to the model as an ordinary tool result. The second model
    request has tool calls turned off, and the model answers in text.
 7. The command line prints the tools Dev's agent was given, the call marked refused
@@ -114,6 +117,20 @@ which tools, and one rule per action for whose records it reaches. A reader find
 can do what in that file, and a person adapting the template edits that file. A rule
 answers who reaches a record. Whether a record is in the right status for an action is
 checked by the tool and the store.
+
+### The three kinds of tool
+
+A tool is one of three kinds, and a tool of no kind cannot be defined. The general part
+knows no record type and no rule: it calls what the tool names.
+
+| Kind of tool | What the tool names | What the check does before the tool runs |
+|---|---|---|
+| `ToolOnOneRecord`, such as `approve_expense` | How the record is loaded from the arguments, the rule for who reaches it, and the rule for the action | Loads the record. Refuses with `record_not_available` when there is none or the user does not reach it, then with `action_not_allowed` when the action's rule fails. Gives the loaded record to the tool |
+| `ToolOnManyRecords`, such as `list_expenses` | How the records are loaded, and the rule for who reaches one | Loads the records and gives the tool only those the user reaches |
+| `ToolOnNoRecord`, such as `submit_expense` | The rule for the action | Refuses with `action_not_allowed` when the rule fails |
+
+The check covers the record it hands to the tool. A tool's own code can still read the
+store, and that is left to the review of a tool.
 
 ### Refusals
 

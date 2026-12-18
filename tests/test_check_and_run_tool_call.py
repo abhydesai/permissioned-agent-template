@@ -2,6 +2,7 @@
 
 import datetime
 import json
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -18,8 +19,8 @@ from permissioned_agent.tool_types import (
     Allowed,
     RefusalReason,
     Refused,
-    Tool,
     ToolCall,
+    ToolOnNoRecord,
     ToolOutcome,
 )
 
@@ -28,6 +29,16 @@ from permissioned_agent.tool_types import (
 class Person:
     id: str
     role: str
+
+
+def open_tool[ArgumentsT: BaseModel](
+    name: str,
+    arguments_type: type[ArgumentsT],
+    run: Callable[[Person, ArgumentsT], ToolOutcome],
+) -> ToolOnNoRecord[Person, ArgumentsT]:
+    """A tool on no record whose rule lets every actor act. The record steps have
+    their own tests, in test_record_check.py."""
+    return ToolOnNoRecord(name, name, arguments_type, lambda actor: True, "", run)
 
 
 class NoArguments(BaseModel):
@@ -61,8 +72,8 @@ class Notebook:
         }
         return AgentDefinition(
             tools={
-                "read_notes": Tool("read_notes", "Read.", NoArguments, self.read_notes),
-                "add_note": Tool("add_note", "Add.", NoteArguments, self.add_note),
+                "read_notes": open_tool("read_notes", NoArguments, self.read_notes),
+                "add_note": open_tool("add_note", NoteArguments, self.add_note),
             },
             tool_names_for_role=lambda role: role_tools.get(role, frozenset()),
             instructions_for=lambda actor: f"You act for {actor.id}.",
@@ -170,7 +181,7 @@ def count_definition() -> AgentDefinition[Person]:
         return Allowed(arguments.count)
 
     return AgentDefinition(
-        tools={"count": Tool("count", "Count.", CountArguments, count)},
+        tools={"count": open_tool("count", CountArguments, count)},
         tool_names_for_role=lambda role: frozenset({"count"}),
         instructions_for=lambda actor: "",
     )
@@ -231,7 +242,7 @@ def test_a_value_the_schema_shows_as_a_string_such_as_a_date_is_accepted() -> No
         return Allowed(arguments.day.isoformat())
 
     definition = AgentDefinition[Person](
-        tools={"plan": Tool("plan", "Plan.", DayArguments, plan)},
+        tools={"plan": open_tool("plan", DayArguments, plan)},
         tool_names_for_role=lambda role: frozenset({"plan"}),
         instructions_for=lambda actor: "",
     )
@@ -266,7 +277,7 @@ def test_an_error_that_is_not_a_refusal_is_raised() -> None:
         raise OSError("the store failed")
 
     definition = AgentDefinition[Person](
-        tools={"read_notes": Tool("read_notes", "Read.", NoArguments, fail)},
+        tools={"read_notes": open_tool("read_notes", NoArguments, fail)},
         tool_names_for_role=lambda role: frozenset({"read_notes"}),
         instructions_for=lambda actor: "",
     )

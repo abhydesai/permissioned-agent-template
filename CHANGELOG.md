@@ -8,6 +8,12 @@ the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
 
+- The check on a tool call now also asks whose records the call reaches, before the
+  tool runs. A tool is one of three kinds, `ToolOnOneRecord`, `ToolOnManyRecords` or
+  `ToolOnNoRecord`, and names how its records are loaded and the rules for them.
+  `Tool` is now the name for any of the three and no longer a class, so a project
+  started from an earlier version rewrites each `Tool(...)` as one of the kinds. The
+  refusals and their messages are unchanged.
 - An "At scale" section in `docs/SPEC.md`, with a short one in the README: what
   breaks first as the agent grows, the sign of it, and where each fix attaches.
 ## 2026-12-06

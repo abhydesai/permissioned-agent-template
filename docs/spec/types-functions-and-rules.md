@@ -7,7 +7,7 @@ tests check. `docs/SPEC.md` says how the parts connect.
 
 | File | What it holds |
 |---|---|
-| `src/permissioned_agent/tool_types.py` | `Actor`, `ToolCall`, `Allowed`, `Refused`, `RefusalReason`, `Tool` |
+| `src/permissioned_agent/tool_types.py` | `Actor`, `ToolCall`, `Allowed`, `Refused`, `RefusalReason`, the three kinds of tool and `Tool` |
 | `src/permissioned_agent/agent_definition.py` | `AgentDefinition`: what an example hands the general part |
 | `src/permissioned_agent/check_and_run_tool_call.py` | The check: `tools_offered_to`, `check_and_run_tool_call`, `tool_result_text` |
 | `src/permissioned_agent/model_client.py` | The `ModelClient` interface and the message types |
@@ -66,11 +66,43 @@ ToolOutcome = Allowed | Refused
 
 
 @dataclass(frozen=True)
-class Tool[ActorT: Actor, ArgumentsT: BaseModel]:
+class ToolOnOneRecord[ActorT: Actor, ArgumentsT: BaseModel, RecordT]:
     name: str
     description: str
     arguments_type: type[ArgumentsT]
+    load_record: Callable[[ArgumentsT], RecordT | None]
+    reaches: Callable[[ActorT, RecordT], bool]
+    may_act: Callable[[ActorT, RecordT], bool]
+    record_not_available_message: str
+    action_not_allowed_message: Callable[[ArgumentsT], str]
+    run: Callable[[ActorT, ArgumentsT, RecordT], ToolOutcome]
+
+
+@dataclass(frozen=True)
+class ToolOnManyRecords[ActorT: Actor, ArgumentsT: BaseModel, RecordT]:
+    name: str
+    description: str
+    arguments_type: type[ArgumentsT]
+    load_records: Callable[[ActorT, ArgumentsT], Iterable[RecordT]]
+    reaches: Callable[[ActorT, RecordT], bool]
+    run: Callable[[ActorT, ArgumentsT, list[RecordT]], ToolOutcome]
+
+
+@dataclass(frozen=True)
+class ToolOnNoRecord[ActorT: Actor, ArgumentsT: BaseModel]:
+    name: str
+    description: str
+    arguments_type: type[ArgumentsT]
+    may_act: Callable[[ActorT], bool]
+    action_not_allowed_message: str
     run: Callable[[ActorT, ArgumentsT], ToolOutcome]
+
+
+type Tool[ActorT: Actor, ArgumentsT: BaseModel] = (
+    ToolOnOneRecord[ActorT, ArgumentsT, Any]
+    | ToolOnManyRecords[ActorT, ArgumentsT, Any]
+    | ToolOnNoRecord[ActorT, ArgumentsT]
+)
 
 
 @dataclass(frozen=True)
@@ -98,6 +130,17 @@ def tool_result_text(outcome: ToolOutcome) -> str
   strings, such as the example's `User`, is an `Actor`.
 - `check_and_run_tool_call` reads `tool_names_for_role` itself. It does not take the
   list that `tools_offered_to` returned.
+- After the role and the arguments, `check_and_run_tool_call` takes the record steps
+  of the tool's kind. For a `ToolOnOneRecord`: load the record; refuse with
+  `record_not_available` when `load_record` gives `None` or `reaches` is false; refuse
+  with `action_not_allowed` when `may_act` is false; run the tool with the record. For
+  a `ToolOnManyRecords`: load the records and run the tool with those for which
+  `reaches` is true. For a `ToolOnNoRecord`: refuse with `action_not_allowed` when
+  `may_act` is false, and run the tool otherwise.
+- `load_records` receives the actor, so that a store can return only that actor's
+  records. The check asks `reaches` for each record all the same.
+- A tool names its own refusal messages, since the general part holds no name from an
+  example.
 - The `tool_not_allowed` refusal has one message, which does not name the tool.
 - Empty arguments text is read as no arguments, because some model servers send it for
   a tool that takes none.
@@ -234,10 +277,11 @@ def can_reimburse(user: User, expense: Expense) -> bool
 ```
 
 - `tool_names_for_role` gives an empty set for a role it does not know.
-- Each rule checks the role too, so it holds when a tool is called without the check.
+- Each rule checks the role too, so it holds when a tool is in a role's tools by
+  mistake.
 - `can_approve` is false for the user's own expense.
-- `submit_expense` refuses with `action_not_allowed` when `can_submit` is false, which
-  happens only when the tool is called without the check.
+- A call to `submit_expense` is refused with `action_not_allowed` when `can_submit` is
+  false, which happens only when the tool is in a role's tools by mistake.
 
 The store:
 
@@ -277,11 +321,13 @@ def build_agent_definition(store: ExpenseStore) -> AgentDefinition[User]
 - An amount is at most 2**63 - 1, the largest integer SQLite holds, and an id is from 1
   to that number, so a larger number is refused with `invalid_arguments` and does not
   reach the store.
-- `list_expenses` reads every expense and keeps those `can_list` allows.
-- `approve_expense` and `reimburse_expense` take these steps in order: load the
-  expense; refuse with `record_not_available` when it is missing or `can_list` is
-  false; refuse with `action_not_allowed` when the action's rule is false; change the
-  status; refuse with `wrong_state` when no row changed.
+- `list_expenses` is a `ToolOnManyRecords`: it names every expense in the store and
+  `can_list`, and returns the expenses the check hands it.
+- `submit_expense` is a `ToolOnNoRecord` that names `can_submit`.
+- `approve_expense` and `reimburse_expense` are each a `ToolOnOneRecord` that names
+  the expense with the id in the arguments, `can_list` for who reaches it, and
+  `can_approve` or `can_reimburse` for the action. The tool changes the status of the
+  expense the check hands it, and refuses with `wrong_state` when no row changed.
 
 ## Rules
 

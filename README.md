@@ -20,9 +20,9 @@ leaves out and where each would attach.
 - **Tools by role.** The model is shown only the tools of the user's role.
 - **A check on every call.** Each tool call is checked against the role again before it
   runs, and its arguments against the tool's argument type.
-- **Rules on records.** Each tool checks whose records the user can reach, with one rule
-  per action in `expense_example/policy.py`. A manager can approve a direct report's
-  expense and never their own.
+- **Rules on records.** Before a tool runs, the check asks whose records the user can
+  reach, with one rule per action in `expense_example/policy.py`. A manager can
+  approve a direct report's expense and never their own.
 - **Refusals the model reads.** A refused call goes back to the model as a tool result
   with one of five reasons, and the model answers in text.
 - **A command line** that runs with a scripted model and no key, or with any model
@@ -123,8 +123,9 @@ The permissions are held at four points:
 2. The model is shown only the tools of the user's role.
 3. Every tool call the model returns is checked against the role's tools again before
    it runs, and its arguments must fit the tool's type with no extra field.
-4. The tool checks whose records the user can reach, with the rule for its action in
-   `policy.py`.
+4. The check then asks whose records the user can reach. Each tool names how its
+   records are loaded and the rules for them in `policy.py`, and the check asks those
+   rules before the tool runs.
 
 A run makes at most two model requests and runs at most one tool call. A refusal goes
 back to the model as an ordinary tool result, and the second request has tool calls
@@ -138,8 +139,11 @@ Each part is described in `docs/SPEC.md`.
 it, and replace `src/expense_example/` with your own package:
 
 1. The records and the store your tools read and write.
-2. The tools. Each is a `Tool` with a Pydantic type for its arguments and a function
-   that receives the user from the program. No argument names a user.
+2. The tools. Each is one of three kinds, `ToolOnOneRecord`, `ToolOnManyRecords` or
+   `ToolOnNoRecord`, with a Pydantic type for its arguments and a function that
+   receives the user from the program. No argument names a user. A tool names how its
+   records are loaded and the policy's rules for them, and the check asks those rules
+   before the tool runs. The table of the three kinds is in `docs/SPEC.md`.
 3. The policy file: the tools of each role, and one rule per action for whose records
    it reaches.
 4. An `AgentDefinition` that hands the general part the tools, the policy's function
@@ -184,7 +188,6 @@ attaches in
 | `docs/spec/types-functions-and-rules.md` | The modules, the types, the functions and the rules the tests check |
 | `docs/DECISIONS.md` | What was chosen and what was turned down |
 | `docs/TECH_STACK.md` | The main technology choices |
-| `docs/work/move-the-record-check-into-the-package.md` | The work in progress: the general package checks whose records a call reaches |
 | `docs/images/architecture.svg` | The architecture diagram |
 | `src/permissioned_agent/` | The general part: the types, the check on a tool call, the run and the model client |
 | `src/expense_example/` | The example: the records, the seed data, the store, the permission rules in `policy.py`, the four tools and the command line |
