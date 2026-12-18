@@ -12,6 +12,7 @@ from expense_example.define_expense_agent import build_agent_definition
 from expense_example.expense_store import ExpenseStore
 from expense_example.expense_tools import build_tools
 from expense_example.records import Expense, Role, Status, User
+from permissioned_agent.agent_definition import AgentDefinition
 from permissioned_agent.check_and_run_tool_call import check_and_run_tool_call
 from permissioned_agent.tool_types import (
     Allowed,
@@ -248,16 +249,23 @@ def test_each_policy_rule_is_false_for_the_wrong_role_without_the_check() -> Non
     assert not policy.can_reimburse(employee, someone_elses)
 
 
-def test_a_submit_tool_called_without_the_check_still_refuses_finance(
+def test_a_submit_tool_given_to_finance_by_mistake_still_refuses_finance(
     store: ExpenseStore,
 ) -> None:
     fay = store.get_user("fay")
-    tool = build_tools(store)["submit_expense"]
-    arguments = tool.arguments_type(amount_cents=500, memo="Tea", has_receipt=True)
+    # A definition whose roles all have every tool, so only the action's rule refuses.
+    definition = AgentDefinition[User](
+        tools=build_tools(store),
+        tool_names_for_role=lambda role: frozenset({"submit_expense"}),
+        instructions_for=lambda user: "",
+    )
+    arguments = {"amount_cents": 500, "memo": "Tea", "has_receipt": True}
+    call = ToolCall("call_1", "submit_expense", json.dumps(arguments))
     before = store.list_expenses()
 
     assert fay is not None
-    assert reason_of(tool.run(fay, arguments)) is RefusalReason.ACTION_NOT_ALLOWED
+    outcome = check_and_run_tool_call(definition, fay, call)
+    assert reason_of(outcome) is RefusalReason.ACTION_NOT_ALLOWED
     assert store.list_expenses() == before
 
 

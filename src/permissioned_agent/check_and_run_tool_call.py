@@ -14,6 +14,8 @@ from permissioned_agent.tool_types import (
     Refused,
     Tool,
     ToolCall,
+    ToolOnManyRecords,
+    ToolOnOneRecord,
     ToolOutcome,
 )
 
@@ -32,7 +34,8 @@ def tools_offered_to[ActorT: Actor](
 def check_and_run_tool_call[ActorT: Actor](
     definition: AgentDefinition[ActorT], actor: ActorT, call: ToolCall
 ) -> ToolOutcome:
-    """Run the call when the actor's role has the tool and the arguments fit its type."""
+    """Run the call when the actor's role has the tool, the arguments fit its type and
+    the tool's rules let the actor reach the record and take the action."""
     # The role's tools are read from the definition here, and not taken from what the
     # model was shown, so a call the model was never offered is refused all the same.
     allowed_names = definition.tool_names_for_role(actor.role)
@@ -62,6 +65,36 @@ def check_and_run_tool_call[ActorT: Actor](
         )
     except ValidationError as error:
         return Refused(RefusalReason.INVALID_ARGUMENTS, _describe(error))
+    return _check_records_and_run(tool, actor, arguments)
+
+
+def _check_records_and_run[ActorT: Actor](
+    tool: Tool[ActorT, Any], actor: ActorT, arguments: Any
+) -> ToolOutcome:
+    """Ask the rules the tool names, in a fixed order, and run it when they pass."""
+    if isinstance(tool, ToolOnOneRecord):
+        record = tool.load_record(arguments)
+        # Reach is asked before the action, so a record outside the actor's reach gets
+        # the refusal of a record that does not exist, whatever the action's rule says.
+        if record is None or not tool.reaches(actor, record):
+            return Refused(
+                RefusalReason.RECORD_NOT_AVAILABLE, tool.record_not_available_message
+            )
+        if not tool.may_act(actor, record):
+            return Refused(
+                RefusalReason.ACTION_NOT_ALLOWED,
+                tool.action_not_allowed_message(arguments),
+            )
+        return tool.run(actor, arguments, record)
+    if isinstance(tool, ToolOnManyRecords):
+        reached = [
+            record
+            for record in tool.load_records(arguments)
+            if tool.reaches(actor, record)
+        ]
+        return tool.run(actor, arguments, reached)
+    if not tool.may_act(actor):
+        return Refused(RefusalReason.ACTION_NOT_ALLOWED, tool.action_not_allowed_message)
     return tool.run(actor, arguments)
 
 
