@@ -86,7 +86,9 @@ class ToolOnManyRecords[ActorT: Actor, ArgumentsT: BaseModel, RecordT]:
     name: str
     description: str
     arguments_type: type[ArgumentsT]
-    load_records: Callable[[ArgumentsT], Iterable[RecordT]]
+    # Receives the actor, so that a store can return only that actor's records. The
+    # check asks `reaches` for each record all the same.
+    load_records: Callable[[ActorT, ArgumentsT], Iterable[RecordT]]
     reaches: Callable[[ActorT, RecordT], bool]
     run: Callable[[ActorT, ArgumentsT, list[RecordT]], ToolOutcome]
 

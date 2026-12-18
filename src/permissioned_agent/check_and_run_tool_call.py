@@ -90,7 +90,7 @@ def _check_records_and_run[ActorT: Actor](
     if isinstance(tool, ToolOnManyRecords):
         reached = [
             record
-            for record in tool.load_records(arguments)
+            for record in tool.load_records(actor, arguments)
             if tool.reaches(actor, record)
         ]
         return tool.run(actor, arguments, reached)

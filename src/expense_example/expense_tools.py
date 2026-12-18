@@ -95,7 +95,7 @@ def build_tools(store: ExpenseStore) -> dict[str, Tool[User, Any]]:
             name="list_expenses",
             description="List the expenses this user can see.",
             arguments_type=ListExpensesArguments,
-            load_records=lambda arguments: store.list_expenses(),
+            load_records=lambda user, arguments: store.list_expenses(),
             reaches=policy.can_list,
             run=list_expenses,
         ),

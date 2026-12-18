@@ -83,7 +83,7 @@ class ToolOnManyRecords[ActorT: Actor, ArgumentsT: BaseModel, RecordT]:
     name: str
     description: str
     arguments_type: type[ArgumentsT]
-    load_records: Callable[[ArgumentsT], Iterable[RecordT]]
+    load_records: Callable[[ActorT, ArgumentsT], Iterable[RecordT]]
     reaches: Callable[[ActorT, RecordT], bool]
     run: Callable[[ActorT, ArgumentsT, list[RecordT]], ToolOutcome]
 
@@ -137,6 +137,8 @@ def tool_result_text(outcome: ToolOutcome) -> str
   a `ToolOnManyRecords`: load the records and run the tool with those for which
   `reaches` is true. For a `ToolOnNoRecord`: refuse with `action_not_allowed` when
   `may_act` is false, and run the tool otherwise.
+- `load_records` receives the actor, so that a store can return only that actor's
+  records. The check asks `reaches` for each record all the same.
 - A tool names its own refusal messages, since the general part holds no name from an
   example.
 - The `tool_not_allowed` refusal has one message, which does not name the tool.

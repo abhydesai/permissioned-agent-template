@@ -100,7 +100,7 @@ class Letters:
                     name="list_letters",
                     description="List letters.",
                     arguments_type=NoArguments,
-                    load_records=lambda arguments: self.letters.values(),
+                    load_records=lambda actor, arguments: self.letters.values(),
                     reaches=reaches,
                     run=self.list_letters,
                 ),
