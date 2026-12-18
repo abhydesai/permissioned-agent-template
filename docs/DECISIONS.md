@@ -93,3 +93,16 @@ built.
 - Amounts are whole cents, and an expense's id is a whole number.
 - Rejected or not built: the Anthropic SDK, which one draft spec used; the status
   rules inside the policy file; a fifth seed user.
+
+### 2026-12-17: the general package checks whose records a call reaches
+
+- Why: each tool of the example loaded its record and asked the policy's rules itself.
+  A person adapting the template writes new tools, and a tool that left a step out
+  reached every record with no test failing. A tool is now one of three kinds, on one
+  record, on many records or on no record, and names how its records are loaded and
+  the rules for them. The check asks the rules in a fixed order before the tool runs.
+- The rules stay plain Python in the example's policy file, as the 2026-12-05 entry on
+  the permission rules says. The refusals and their messages stay as they were.
+- Rejected or not built: the status check in the general package, since a record's
+  status is not a permission; a check on what a tool's own code reads from the store,
+  which is left to the review of a tool.

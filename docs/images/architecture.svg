@@ -5,8 +5,9 @@
     run shows the model server only the tools of the user's role, and makes at most two
     requests. The model's tool call goes to the check, which reads the role's tools from
     policy.py again and validates the arguments. call-tool sends a call straight to the
-    check with no model, and prints the result. The check runs one of the four tools as
-    the user, and the tool asks policy.py whose expenses the user reaches and reads or
+    check with no model, and prints the result. Each of the four tools names its
+    records and the rules for them in policy.py. The check asks those rules whose
+    expenses the user reaches, then runs the tool as the user, and the tool reads or
     changes the expenses in the SQLite store. The result, or the refusal, goes back to
     the run, and the run returns the model's answer to the command line, which prints
     it. The command line, the model server, policy.py and the store are swap
@@ -92,8 +93,8 @@
 
   <rect class="box" x="665" y="230" width="250" height="80" rx="8"/>
   <text class="name" x="790" y="258">The four tools</text>
-  <text class="what" x="790" y="280">4. each checks whose expenses</text>
-  <text class="what" x="790" y="298">the user reaches</text>
+  <text class="what" x="790" y="280">4. each names its records and</text>
+  <text class="what" x="790" y="298">rules, which the check asks first</text>
 
   <rect class="swap" x="665" y="335" width="250" height="70" rx="8"/>
   <text class="swap-name mono" x="790" y="362">policy.py</text>
