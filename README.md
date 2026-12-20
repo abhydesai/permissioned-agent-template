@@ -9,9 +9,9 @@ and submit that employee's expenses. A manager's agent can also approve an expen
 someone who reports to that manager. A finance user's agent can list every expense and
 reimburse an approved one.
 
-It is a template, not a finished product. It builds the least that makes the system
-work, puts each part that differs between uses behind a swap point, and lists what it
-leaves out and where each would attach.
+As a template, it builds the least that makes the system work, puts each part that
+differs between uses behind a swap point, and lists what it leaves out and where each
+would attach.
 
 ## What it does
 
