@@ -8,6 +8,9 @@ the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
 
+- A code of conduct, a contributing guide, a security policy, issue forms and a pull
+  request template, from agent-repo-template 2026-12-13.
+
 ## 2026-12-17
 
 - The check on a tool call now also asks whose records the call reaches, before the

@@ -106,3 +106,13 @@ built.
 - Rejected or not built: the status check in the general package, since a record's
   status is not a permission; a check on what a tool's own code reads from the store,
   which is left to the review of a tool.
+
+### 2026-12-20: add the community files from agent-repo-template 2026-12-13
+
+- Why: the repo is public, and GitHub's Community standards checklist looks for a code of
+  conduct, a contributing guide, a security policy, issue templates and a pull request
+  template. All five were added, as in the other templates of the set; security reports
+  go through GitHub's private vulnerability reporting.
+- Rejected or not built: an email or forwarding address for reports, since the maintainer
+  is one person; the Contributor Covenant, whose promise to investigate every report one
+  person cannot keep.
